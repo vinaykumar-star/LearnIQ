@@ -116,7 +116,7 @@ async function refreshCloudData() {
   if (!getToken()) return;
   try {
     const [me, courseResult, progress] = await Promise.all([api("/auth/me"), api("/courses"), api("/progress/me")]);
-    account = me.user; cloudEnrollments = progress.enrollments;
+    account = me.user; cloudEnrollments = progress.enrollments; window.__learniqCloudEnrollments = cloudEnrollments;
     $("#accountButton").textContent = account.name.split(" ")[0];
     if (courseResult.courses.length) {
       const tones = ["peach", "violet", "blue", "mint", "yellow", "pink"];
