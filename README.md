@@ -95,7 +95,7 @@ For protected endpoints send:
 2. Copy your Atlas connection string. Replace the username, password and database name correctly.
 3. Sign in to Render and choose **New → Blueprint**. Connect this GitHub repository; Render reads `render.yaml`.
 4. Enter the required `MONGODB_URI`, `ADMIN_EMAIL` and `ADMIN_PASSWORD` values when prompted. Keep these private.
-5. Deploy the service. Once it is live, open the Render service Shell and run `npm run seed` once to create the administrator and sample courses.
+5. Deploy the service. The configured start command seeds the administrator and sample courses before starting the server. The seed operation is safe to repeat and will not duplicate the sample courses.
 6. Visit the Render service URL. Check `/api/health`, then register a student account and sign in with the admin credentials to open the admin dashboard.
 
 The Render blueprint configures the service but cannot create your external MongoDB account or supply your private credentials. Those steps must be completed in your own accounts.
