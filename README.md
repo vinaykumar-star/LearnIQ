@@ -32,6 +32,20 @@ LearnIQ is a responsive learning platform for discovering courses, enrolling in 
 - Authentication: bcryptjs + JSON Web Tokens
 - Hosting configuration: Render blueprint
 
+## Live application
+[Open LearnIQ](https://learniq-okfk.onrender.com)
+
+## Application screenshots
+
+### 1. Welcome and sign-in
+![LearnIQ sign-in screen](docs/screenshots/01-sign-in.webp)
+
+### 2. Student dashboard and homepage
+![LearnIQ student dashboard](docs/screenshots/02-student-dashboard.webp)
+
+### 3. Course marketplace
+![LearnIQ course marketplace](docs/screenshots/03-course-marketplace.webp)
+
 ## Run locally
 
 Requirements: Node.js 20+ and a MongoDB database (MongoDB Atlas free cluster is suitable).
@@ -114,9 +128,6 @@ This performs Node.js syntax checks on the main server and route files.
 - Add pagination, automated integration tests, structured logging and monitoring.
 - Add file/video storage and a richer lesson player.
 - Add course completion certificates and analytics dashboards.
-
-## Screenshots
-Add screenshots of the running application after deployment.
 
 ---
 Built by **Vinay Kumar** as a full-stack portfolio project.
