@@ -33,7 +33,31 @@
           <div class="hero-visual" aria-hidden="true"><div class="hero-glow"></div><div class="hero-note note-top"><span>✦</span><div><b>Keep growing</b><small>One lesson at a time</small></div></div><div class="hero-stack"><div class="stack-card stack-back"></div><div class="stack-card stack-mid"></div><div class="stack-card stack-front"><span class="stack-symbol">L<span>IQ</span></span><b>Your next chapter<br>starts here.</b><small>LEARN · PRACTISE · GROW</small></div></div><div class="hero-note note-bottom"><span>↗</span><div><b>Progress that lasts</b><small>Your journey, in one place</small></div></div></div>
         </section>
         <div class="category-strip"><span>EXPLORE BY INTEREST</span><div class="category-links"><button data-hero-category="Programming">Programming</button><button data-hero-category="Data">Data & AI</button><button data-hero-category="Cloud">Cloud & DevOps</button><button data-hero-category="Design">Design</button><button data-hero-category="Career">Career skills</button></div></div>
-        <section class="section-block student-dashboard" id="studentDashboard" aria-live="polite"><div class="section-heading"><div><div class="eyebrow">YOUR LEARNING AT A GLANCE</div><h2>Student dashboard</h2></div><button class="text-btn" id="refreshDashboard">Refresh ↻</button></div><div class="dashboard-summary" id="dashboardSummary"><div class="dashboard-loading">Sign in to see your enrolled courses, progress and assessment results.</div></div><div class="dashboard-columns"><div><h3 class="dashboard-subtitle">My courses</h3><div class="dashboard-course-list" id="dashboardCourses"></div></div><div><h3 class="dashboard-subtitle">Recent assessments</h3><div class="dashboard-attempt-list" id="dashboardAttempts"></div></div></div></section>
+        <section class="section-block instructor-dashboard hidden" id="instructorDashboard" aria-live="polite">
+<div class="section-heading"><div><div class="eyebrow">TEACHER WORKSPACE</div><h2>Instructor studio</h2></div><button class="text-btn" id="refreshInstructor">Refresh ↻</button></div>
+<div id="instructorSummary" class="instructor-summary"></div>
+<div class="instructor-layout">
+<form id="instructorCourseForm" class="instructor-form"><h3 id="instructorFormHeading">Create a course</h3><input type="hidden" name="courseId">
+<label>Course title<input name="title" required maxlength="100"></label>
+<label>Description<textarea name="description" required maxlength="1000"></textarea></label>
+<div class="instructor-fields"><label>Category<select name="category"><option>Programming</option><option>Data</option><option>Career</option><option>Design</option><option>Cloud</option></select></label><label>Level<select name="level"><option>Beginner</option><option>Intermediate</option><option>Advanced</option></select></label></div>
+<label>Duration<input name="duration" maxlength="40" placeholder="e.g. 4 weeks"></label>
+<label>Lessons (JSON)<textarea name="lessons" class="lesson-json" required spellcheck="false">[
+  {
+    "title": "Introduction",
+    "description": "What you will learn",
+    "contentType": "article",
+    "content": "Write the actual lesson content here.",
+    "estimatedMinutes": 10,
+    "order": 0
+  }
+]</textarea></label>
+<small class="instructor-help">Provide real lesson material. Supported contentType values: article, video, resource. Lessons without content remain unavailable to students.</small>
+<div class="instructor-actions"><button class="primary-btn" type="submit">Save as draft →</button><button class="auth-switch hidden" id="cancelInstructorEdit" type="button">Cancel</button></div><p id="instructorFormError" class="auth-error"></p>
+</form>
+<div><h3 class="dashboard-subtitle">Your courses</h3><div id="instructorCourses" class="instructor-course-list"></div></div>
+</div></section>
+<section class="section-block student-dashboard" id="studentDashboard" aria-live="polite"><div class="section-heading"><div><div class="eyebrow">YOUR LEARNING AT A GLANCE</div><h2>Student dashboard</h2></div><button class="text-btn" id="refreshDashboard">Refresh ↻</button></div><div class="dashboard-summary" id="dashboardSummary"><div class="dashboard-loading">Sign in to see your enrolled courses, progress and assessment results.</div></div><div class="dashboard-columns"><div><h3 class="dashboard-subtitle">My courses</h3><div class="dashboard-course-list" id="dashboardCourses"></div></div><div><h3 class="dashboard-subtitle">Recent assessments</h3><div class="dashboard-attempt-list" id="dashboardAttempts"></div></div></div></section>
         <div class="welcome-row"><div><div class="eyebrow"><span class="live-dot"></span> YOUR LEARNING SPACE</div><h1 id="pageTitle">Learn something <em>great</em> today.</h1><p class="subheading">A little progress each day adds up to big results. Let's get started.</p></div><div class="welcome-art"><div class="art-orbit orbit-one"></div><div class="art-orbit orbit-two"></div><div class="art-book">✧</div><span class="art-spark spark-a">✦</span><span class="art-spark spark-b">✧</span></div></div>
         <div class="stats-grid">
           <article class="stat-card"><div class="stat-top"><span>Courses explored</span><span class="stat-icon purple">▤</span></div><strong id="exploredCount">06</strong><small>Curated learning paths</small></article>
