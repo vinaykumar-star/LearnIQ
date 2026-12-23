@@ -6,7 +6,7 @@ router.get("/", async (req, res, next) => {
     const filter = { published: true };
     if (req.query.category) filter.category = req.query.category;
     if (req.query.level) filter.level = req.query.level;
-    if (req.query.search) filter.$text = { $search: String(req.query.search).slice(0, 80) };
+    if (req.query.search) { const term = String(req.query.search).slice(0, 80).replace(/[.*+?^${}()|[\\]\\\\]/g, "\\\\if (req.query.search) filter.$text = { $search: String(req.query.search).slice(0, 80) };"); filter.$or = [{ title: { $regex: term, $options: "i" } }, { description: { $regex: term, $options: "i" } }]; }
     const courses = await Course.find(filter).sort({ createdAt: -1 }).limit(100);
     res.json({ courses });
   } catch (err) { next(err); }
