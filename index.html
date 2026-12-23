@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101827">
+  <meta name="description" content="LearnIQ — your personal space to learn, practise and grow.">
+  <title>LearnIQ — Learn smarter</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <a class="brand" href="#"><span class="brand-mark">L</span><span>Learn<span class="brand-accent">IQ</span></span></a>
+      <div class="side-label">WORKSPACE</div>
+      <nav class="side-nav">
+        <button class="nav-item active" data-view="overview"><span>◫</span> Overview</button>
+        <button class="nav-item" data-view="courses"><span>▤</span> Explore courses</button>
+        <button class="nav-item" data-view="saved"><span>♡</span> My learning</button>
+      </nav>
+      <div class="side-label side-label-spaced">YOUR SPACE</div>
+      <div class="study-card"><div class="study-icon">✦</div><strong>Small steps.<br>Big progress.</strong><p>Build a learning habit, one lesson at a time.</p><div class="study-line"><i></i></div><small>Keep your momentum going</small></div>
+      <div class="sidebar-bottom"><div class="avatar">V</div><div><strong>Vinay</strong><small>Learning account</small></div><span class="online-dot"></span></div>
+    </aside>
+    <main class="main">
+      <header class="topbar"><button class="menu-btn" id="menuBtn" aria-label="Toggle menu">☰</button><div class="breadcrumb">Workspace <span>/</span> <b id="crumb">Overview</b></div><div class="top-actions"><span class="date-label" id="today"></span><div class="avatar avatar-small">V</div></div></header>
+      <section class="content">
+        <div class="welcome-row"><div><div class="eyebrow"><span class="live-dot"></span> YOUR LEARNING SPACE</div><h1 id="pageTitle">Learn something <em>great</em> today.</h1><p class="subheading">A little progress each day adds up to big results. Let's get started.</p></div><div class="welcome-art"><div class="art-orbit orbit-one"></div><div class="art-orbit orbit-two"></div><div class="art-book">✧</div><span class="art-spark spark-a">✦</span><span class="art-spark spark-b">✧</span></div></div>
+        <div class="stats-grid">
+          <article class="stat-card"><div class="stat-top"><span>Courses explored</span><span class="stat-icon purple">▤</span></div><strong id="exploredCount">06</strong><small>Curated learning paths</small></article>
+          <article class="stat-card"><div class="stat-top"><span>Lessons completed</span><span class="stat-icon green">✓</span></div><strong id="completedCount">00</strong><small>Your progress, saved here</small></article>
+          <article class="stat-card"><div class="stat-top"><span>Learning streak</span><span class="stat-icon orange">↗</span></div><strong id="streakCount">01 <small>day</small></strong><small>Show up for yourself today</small></article>
+        </div>
+        <section class="section-block" id="continueSection"><div class="section-heading"><div><div class="eyebrow">PICK UP WHERE YOU LEFT OFF</div><h2>Continue learning</h2></div><button class="text-btn" data-go="courses">Browse all courses <span>↗</span></button></div><div class="continue-card"><div class="continue-symbol">⌘</div><div class="continue-info"><span class="tag tag-blue">POPULAR PATH</span><h3>Java Programming Foundations</h3><p>Build a strong base in Java, from variables to object-oriented programming.</p><div class="progress-meta"><span id="javaProgressText">0% completed</span><span>Beginner · 8 lessons</span></div><div class="progress-track"><i id="javaProgressBar"></i></div></div><button class="primary-btn" id="continueBtn">Start learning <span>→</span></button></div></section>
+        <section class="section-block courses-section" id="coursesSection"><div class="section-heading"><div><div class="eyebrow">GROW YOUR SKILLS</div><h2 id="courseHeading">Explore learning paths</h2></div><div class="course-controls"><label class="search-box"><span>⌕</span><input id="searchInput" type="search" placeholder="Search courses..."></label><select id="levelFilter" aria-label="Filter by level"><option value="all">All levels</option><option>Beginner</option><option>Intermediate</option></select></div></div><div class="filter-row"><button class="filter-chip selected" data-category="All">All topics</button><button class="filter-chip" data-category="Programming">Programming</button><button class="filter-chip" data-category="Data">Data</button><button class="filter-chip" data-category="Career">Career</button></div><div class="course-grid" id="courseGrid"></div><div class="empty-state hidden" id="emptyState">No courses match that search. Try another keyword.</div></section>
+        <footer><a class="footer-brand" href="#">Learn<span>IQ</span></a><span>Learn with curiosity. Grow with confidence.</span><span>Made for your next step <b>✦</b></span></footer>
+      </section>
+    </main>
+  </div>
+  <div class="toast" id="toast" role="status"></div>
+  <div class="modal-backdrop hidden" id="lessonModal"><div class="modal"><button class="modal-close" id="modalClose" aria-label="Close">×</button><div class="eyebrow">YOUR NEXT LESSON</div><div class="modal-icon">✦</div><h2 id="modalTitle">Welcome to Java</h2><p id="modalDescription">Start with the foundations and build your confidence step by step.</p><div class="lesson-preview"><span>01</span><div><b id="lessonName">Introduction to Java</b><small>5–10 min · Beginner friendly</small></div><span>▶</span></div><button class="primary-btn modal-start" id="completeLesson">Mark lesson complete <span>✓</span></button><small class="modal-note">Your progress is saved in this browser.</small></div></div>
+  <script src="app.js"></script>
+</body></html>
