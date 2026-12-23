@@ -11,7 +11,7 @@ const app = express();
 app.disable("x-powered-by");
 app.use(helmet({ contentSecurityPolicy: false }));
 app.use(compression());
-app.use(cors({ origin: process.env.CLIENT_URL ? process.env.CLIENT_URL.split(",") : true, credentials: true }));
+app.use(cors({ origin: process.env.CLIENT_URL ? process.env.CLIENT_URL.split(",") : false, credentials: true }));
 app.use(express.json({ limit: "20kb" }));
 app.use(express.urlencoded({ extended: false, limit: "20kb" }));
 app.use("/api/auth", rateLimit({ windowMs: 15 * 60 * 1000, limit: 30, standardHeaders: "draft-7", legacyHeaders: false }));
@@ -22,6 +22,8 @@ app.use("/api/admin", require("./backend/routes/admin"));
 app.get("/api/health", (req, res) => res.json({ status: "ok", service: "LearnIQ API", timestamp: new Date().toISOString() }));
 
 const publicDir = path.join(__dirname);
+// Never expose server-side source files through the public static directory.
+app.use("/backend", (req, res) => res.sendStatus(404));
 app.use(express.static(publicDir, { index: "index.html", dotfiles: "ignore" }));
 app.get("*", (req, res, next) => {
   if (req.path.startsWith("/api/")) return next();
