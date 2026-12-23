@@ -23,6 +23,7 @@ app.use("/api/progress", require("./backend/routes/progress"));
 app.use("/api/quizzes", require("./backend/routes/quizzes"));
 app.use("/api/admin", require("./backend/routes/admin"));
 app.use("/api/instructor", require("./backend/routes/instructor"));
+app.use("/api/instructors", require("./backend/routes/instructors"));
 app.get("/api/health", (req, res) => res.json({ status: "ok", service: "LearnIQ API", timestamp: new Date().toISOString() }));
 
 const publicDir = path.join(__dirname);
