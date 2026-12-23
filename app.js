@@ -254,7 +254,7 @@ function signOut() {
 async function refreshCloudData() {
   if (!getToken()) return;
   try {
-    const [me, courseResult, progress] = await Promise.all([api("/auth/me"), api("/courses"), api("/progress/me")]);
+    const [me, courseResult, progress] = await Promise.all([api("/auth/me"), api("/courses?limit=50"), api("/progress/me")]);
     account = me.user; cloudEnrollments = progress.enrollments; window.__learniqCloudEnrollments = cloudEnrollments; await loadWishlist();
     $("#accountButton").textContent = account.name.split(" ")[0];
     if (courseResult.courses.length) courses.splice(0, courses.length, ...courseResult.courses.map(toCourseCard));
@@ -441,7 +441,7 @@ if (heroCreateAccount) heroCreateAccount.addEventListener("click", () => {
 });
 document.querySelectorAll("[data-hero-category]").forEach(button => button.addEventListener("click", () => {
   const category = button.dataset.heroCategory;
-  const supported = ["Programming", "Data", "Career"].includes(category);
+  const supported = ["Programming", "Data", "Career", "Design", "Cloud"].includes(category);
   activeCategory = supported ? category : "All";
   document.querySelectorAll(".filter-chip").forEach(chip => chip.classList.toggle("selected", chip.dataset.category === activeCategory));
   document.getElementById("searchInput").value = supported ? "" : category;
