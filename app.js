@@ -231,10 +231,10 @@ async function syncEnrollment(courseId) {
 async function showAdmin() {
   if (!account || account.role !== "admin") return;
   let stats = { students: 0, courses: 0, enrollments: 0 };
-  let list = [];
+  let list = [], users = [];
   try {
-    const [s, c] = await Promise.all([api("/admin/stats"), api("/courses")]);
-    stats = s.stats; list = c.courses;
+    const [s, c, u] = await Promise.all([api("/admin/stats"), api("/courses"), api("/admin/users")]);
+    stats = s.stats; list = c.courses; users = u.users;
   } catch (error) { toast(error.message); return; }
   let panel = document.getElementById("adminLayer");
   if (!panel) { panel = document.createElement("div"); panel.id = "adminLayer"; panel.className = "modal-backdrop"; document.body.appendChild(panel); }
