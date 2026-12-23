@@ -7,7 +7,7 @@ const courses=[
 {id:"python",title:"Python for Problem Solving",category:"Programming",level:"Intermediate",lessons:8,time:"3 hours",icon:"🐍",tone:"pink",description:"Practise core Python concepts through small coding challenges.",lesson:"Python variables and data types"}
 ];
 const state=JSON.parse(localStorage.getItem("learniq-state")||'{"completed":[],"saved":[]}');
-let activeCategory="All",activeCourse="java";
+let activeCategory="All",activeCourse="java",marketplacePage=1,marketplacePages=1,marketplaceSearchTimer=null;
 const $=s=>document.querySelector(s);
 function persist(){localStorage.setItem("learniq-state",JSON.stringify(state));render()}
 function toast(msg){const el=$("#toast");el.textContent=msg;el.classList.add("show");setTimeout(()=>el.classList.remove("show"),2300)}
@@ -128,8 +128,8 @@ $("#courseGrid").addEventListener("click",async e=>{
  if(details)showCourseDetails(details.dataset.details);
  if(open)openCourse(open.dataset.open);
 });
-$("#searchInput").addEventListener("input",render);$("#levelFilter").addEventListener("change",render);$("#ratingFilter").addEventListener("change",render);$("#sortFilter").addEventListener("change",render);
-document.querySelectorAll(".filter-chip").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".filter-chip").forEach(x=>x.classList.remove("selected"));b.classList.add("selected");activeCategory=b.dataset.category;render()}));
+$("#searchInput").addEventListener("input",()=>{clearTimeout(marketplaceSearchTimer);marketplaceSearchTimer=setTimeout(()=>loadMarketplace(1),250);});$("#levelFilter").addEventListener("change",()=>loadMarketplace(1));$("#ratingFilter").addEventListener("change",()=>loadMarketplace(1));$("#sortFilter").addEventListener("change",()=>loadMarketplace(1));$("#coursePagination").addEventListener("click",event=>{const button=event.target.closest("[data-page]");if(button&&!button.disabled)loadMarketplace(Number(button.dataset.page));});
+document.querySelectorAll(".filter-chip").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".filter-chip").forEach(x=>x.classList.remove("selected"));b.classList.add("selected");activeCategory=b.dataset.category;loadMarketplace(1)}));
 $("#continueBtn").addEventListener("click",()=>{const course=courses.find(c=>c.title.toLowerCase().includes("java"))||courses[0];if(course)openCourse(course.id)});$("#modalClose").addEventListener("click",closeModal);$("#lessonModal").addEventListener("click",e=>{if(e.target.id==="lessonModal")closeModal()});
 $("#courseLearningContent").addEventListener("click", async event=>{const lessonButton=event.target.closest("[data-lesson-index]");if(lessonButton){activeLessonIndex=Number(lessonButton.dataset.lessonIndex);const card=courses.find(x=>String(x.id)===String(activeCourse));const lessons=activeCourseDocument?.lessons?.length?activeCourseDocument.lessons:(card?.cloudLessons||[]);renderLearningWorkspace(card,lessons,activeLessonIndex);return;}if(event.target.closest("#completeLesson")){const card=courses.find(x=>String(x.id)===String(activeCourse));const lessons=activeCourseDocument?.lessons?.length?activeCourseDocument.lessons:(card?.cloudLessons||[]);const lesson=lessons[activeLessonIndex];if(!lesson?.content?.trim())return;if(getToken()&&lesson._id){try{await api("/progress/complete",{method:"POST",body:JSON.stringify({courseId:activeCourse,lessonId:lesson._id})});await refreshCloudData();}catch(error){toast(error.message);return;}}else{const key=activeCourse+"-"+activeLessonIndex;if(!state.completed.includes(key))state.completed.push(key);persist();}toast("Lesson completed — great work!");renderLearningWorkspace(card,lessons,activeLessonIndex);}});
 document.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>{$("#coursesSection").scrollIntoView({behavior:"smooth"});$("#searchInput").focus()}));
@@ -179,10 +179,22 @@ async function showCourseDetails(courseId){
   const form=$("#courseReviewForm");if(form)form.addEventListener("submit",async event=>{event.preventDefault();const values=Object.fromEntries(new FormData(form).entries());try{await api("/reviews/course/"+courseId,{method:"POST",body:JSON.stringify(values)});toast("Your review has been saved.");await loadMarketplace();await showCourseDetails(courseId);}catch(error){toast(error.message);}});
  }catch(error){area.innerHTML='<div class="dashboard-empty">'+escapeHtml(error.message)+'</div>';}
 }
-async function loadMarketplace(){
- try{const result=await api("/courses?limit=50");if(result.courses){courses.splice(0,courses.length,...result.courses.map(toCourseCard));render();}}
- catch(_){/* Keep the local browse catalogue if the API is unavailable. */}
+async function loadMarketplace(page=1){
+ const params=new URLSearchParams({limit:"24",page:String(page),sort:$("#sortFilter")?.value||"newest"});
+ const search=$("#searchInput")?.value.trim();if(search)params.set("search",search);
+ if(activeCategory!=="All")params.set("category",activeCategory);
+ const level=$("#levelFilter")?.value;if(level&&level!=="all")params.set("level",level);
+ const rating=$("#ratingFilter")?.value;if(rating&&rating!=="0")params.set("minRating",rating);
+ try{
+  const result=await api("/courses?"+params.toString());
+  courses.splice(0,courses.length,...result.courses.map(toCourseCard));
+  marketplacePage=result.pagination?.page||1;marketplacePages=result.pagination?.pages||1;
+  const pager=$("#coursePagination");
+  pager.innerHTML=marketplacePages>1?'<button data-page="'+Math.max(1,marketplacePage-1)+'" '+(marketplacePage===1?"disabled":"")+' aria-label="Previous page">← Previous</button><span>Page '+marketplacePage+' of '+marketplacePages+'</span><button data-page="'+Math.min(marketplacePages,marketplacePage+1)+'" '+(marketplacePage===marketplacePages?"disabled":"")+' aria-label="Next page">Next →</button>':"";
+  render();
+ }catch(_){render();/* Keep the local browse catalogue if the API is unavailable. */}
 }
+
 function addAccountUI() {
   const actions = document.querySelector(".top-actions");
   const button = document.createElement("button");
