@@ -234,7 +234,7 @@ async function submitAuth(event) {
   finally { $("#authSubmit").disabled = false; }
 }
 function signOut() {
-  sessionStorage.removeItem("learniq-token"); account = null; cloudEnrollments = []; window.__learniqCloudEnrollments = [];
+  sessionStorage.removeItem("learniq-token"); account = null; cloudEnrollments = []; window.__learniqCloudEnrollments = []; window.__learniqWishlist = [];
   $("#accountButton").textContent = "Sign in";
   const adminNav = document.querySelector('[data-view="admin"]'); if (adminNav) adminNav.remove();
   state.completed = []; persist(); toast("You have signed out.");
@@ -243,18 +243,9 @@ async function refreshCloudData() {
   if (!getToken()) return;
   try {
     const [me, courseResult, progress] = await Promise.all([api("/auth/me"), api("/courses"), api("/progress/me")]);
-    account = me.user; cloudEnrollments = progress.enrollments; window.__learniqCloudEnrollments = cloudEnrollments;
+    account = me.user; cloudEnrollments = progress.enrollments; window.__learniqCloudEnrollments = cloudEnrollments; await loadWishlist();
     $("#accountButton").textContent = account.name.split(" ")[0];
-    if (courseResult.courses.length) {
-      const tones = ["peach", "violet", "blue", "mint", "yellow", "pink"];
-      courses.splice(0, courses.length, ...courseResult.courses.map((c, i) => ({
-        id: c._id, title: c.title, category: c.category, level: c.level,
-        lessons: c.lessons.length, time: c.duration, icon: c.icon || "✦",
-        tone: tones[i % tones.length], description: c.description,
-        lesson: c.lessons[0]?.title || "Course introduction",
-        cloudLessons: c.lessons
-      })));
-    }
+    if (courseResult.courses.length) courses.splice(0, courses.length, ...courseResult.courses.map(toCourseCard));
     const done = cloudEnrollments.reduce((sum, item) => sum + item.completedLessons.length, 0);
     $("#completedCount").textContent = String(done).padStart(2, "0");
     render();
@@ -409,6 +400,8 @@ $("#instructorCourses").addEventListener("click",async event=>{
 });
 function escapeHtml(value) { return String(value).replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch])); }
 addAccountUI();
+$("#detailsClose").addEventListener("click",()=>$("#courseDetailsModal").classList.add("hidden"));
+$("#courseDetailsModal").addEventListener("click",event=>{if(event.target.id==="courseDetailsModal")$("#courseDetailsModal").classList.add("hidden");});
 $("#courseGrid").addEventListener("click", event => {
   const button = event.target.closest("[data-open]");
   if (button) syncEnrollment(button.dataset.open);
@@ -419,20 +412,8 @@ openCourse = function(id) { selectedCloudCourse = id; originalOpenCourse(id); };
 const originalSignOutButton = $("#accountButton");
 addEventListener("storage", event => { if (event.key === "learniq-token") location.reload(); });
 (async () => {
-  try {
-    const result = await api("/courses");
-    if (result.courses.length) {
-      const tones = ["peach", "violet", "blue", "mint", "yellow", "pink"];
-      courses.splice(0, courses.length, ...result.courses.map((c, i) => ({
-        id: c._id, title: c.title, category: c.category, level: c.level,
-        lessons: c.lessons.length, time: c.duration, icon: c.icon || "✦",
-        tone: tones[i % tones.length], description: c.description,
-        lesson: c.lessons[0]?.title || "Course introduction", cloudLessons: c.lessons
-      })));
-      render();
-    }
-  } catch (_) { /* API unavailable: retain the local sample catalogue. */ }
-  if (getToken()) await refreshCloudData();
+  await loadMarketplace();
+  if (getToken()) { await refreshCloudData(); await loadWishlist(); render(); }
 })();
 
 // Homepage discovery controls: route visitors into the real catalogue and account flow.
