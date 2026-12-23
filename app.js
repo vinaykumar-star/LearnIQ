@@ -126,6 +126,7 @@ $("#courseGrid").addEventListener("click",async e=>{
    catch(error){toast(error.message);}
   }else{state.saved=state.saved.some(x=>String(x)===String(id))?state.saved.filter(x=>String(x)!==String(id)):[...state.saved,id];persist();toast(state.saved.includes(id)?"Added to My learning":"Removed from My learning");}
  }
+ if(e.target.closest("[data-instructor-profile]"))showInstructorProfile(e.target.closest("[data-instructor-profile]").dataset.instructorProfile);
  if(details)showCourseDetails(details.dataset.details);
  if(open)openCourse(open.dataset.open);
 });
@@ -178,6 +179,14 @@ async function showCourseDetails(courseId){
   $("#detailsStartCourse").addEventListener("click",()=>{modal.classList.add("hidden");openCourse(courseId);});
   $("#detailsSaveCourse").addEventListener("click",async()=>{if(!getToken()){showAuth();toast("Sign in to save courses to your wishlist.");return;}try{await api("/wishlist/"+courseId,{method:"POST",body:"{}"});await loadWishlist();render();toast("Course saved to your wishlist.");}catch(error){toast(error.message);}});
   const form=$("#courseReviewForm");if(form)form.addEventListener("submit",async event=>{event.preventDefault();const values=Object.fromEntries(new FormData(form).entries());try{await api("/reviews/course/"+courseId,{method:"POST",body:JSON.stringify(values)});toast("Your review has been saved.");await loadMarketplace();await showCourseDetails(courseId);}catch(error){toast(error.message);}});
+ }catch(error){area.innerHTML='<div class="dashboard-empty">'+escapeHtml(error.message)+'</div>';}
+}
+async function showInstructorProfile(instructorId){
+ const modal=$("#courseDetailsModal"),area=$("#courseDetailsContent");modal.classList.remove("hidden");area.innerHTML='<div class="dashboard-loading">Loading instructor profile…</div>';
+ try{
+  const {instructor,courses:created}=await api("/instructors/"+instructorId);
+  const avatar= /^https?:\\/\\//i.test(instructor.avatarUrl||"")?'<img class="instructor-avatar" src="'+escapeHtml(instructor.avatarUrl)+'" alt="">':'<div class="instructor-avatar-placeholder">✦</div>';
+  area.innerHTML='<div class="eyebrow">MEET YOUR INSTRUCTOR</div><div class="public-instructor-heading">'+avatar+'<div><h2>'+escapeHtml(instructor.name)+'</h2><p>'+escapeHtml(instructor.headline||"LearnIQ Instructor")+'</p></div></div><p class="public-instructor-bio">'+escapeHtml(instructor.bio||"This instructor has not added a biography yet.")+'</p><div class="instructor-expertise">'+(instructor.expertise||[]).map(item=>'<span>'+escapeHtml(item)+'</span>').join("")+'</div><h3 class="dashboard-subtitle">Published courses</h3><div class="profile-course-list">'+(created.length?created.map(course=>'<article><div><b>'+escapeHtml(course.title)+'</b><small>'+escapeHtml(course.category)+' · '+escapeHtml(course.level)+' · '+course.lessonCount+' lessons</small></div><button data-profile-course="'+course._id+'">View course →</button></article>').join(""):'<div class="dashboard-empty">No published courses yet.</div>')+'</div>';
  }catch(error){area.innerHTML='<div class="dashboard-empty">'+escapeHtml(error.message)+'</div>';}
 }
 async function loadMarketplace(page=1){
@@ -369,13 +378,21 @@ async function loadInstructorStudio(){
   $("#instructorDashboard").scrollIntoView({behavior:"smooth",block:"start"});
   $("#instructorSummary").innerHTML='<div class="dashboard-loading">Loading your teaching workspace…</div>';
   try{
-    const {courses:owned,stats}=await api("/instructor/dashboard");
+    const [{courses:owned,stats},{profile}]=await Promise.all([api("/instructor/dashboard"),api("/instructor/profile")]);
+    const profileForm=$("#instructorProfileForm");profileForm.elements.headline.value=profile.headline||"";profileForm.elements.bio.value=profile.bio||"";profileForm.elements.expertise.value=(profile.expertise||[]).join(", ");profileForm.elements.avatarUrl.value=profile.avatarUrl||"";
     $("#instructorSummary").innerHTML='<div class="dashboard-metric"><span>Your courses</span><b>'+stats.courses+'</b></div><div class="dashboard-metric"><span>Published</span><b>'+stats.published+'</b></div><div class="dashboard-metric"><span>Student enrolments</span><b>'+stats.enrollments+'</b></div>';
     $("#instructorCourses").innerHTML=owned.length?owned.map(c=>'<article class="instructor-course"><div><b>'+escapeHtml(c.title)+'</b><small>'+c.lessons.length+' lessons · '+(c.published?"Published":"Draft")+'</small></div><div class="instructor-course-actions"><button data-instructor-edit="'+c._id+'">Edit</button><button data-instructor-publish="'+c._id+'" data-published="'+c.published+'">'+(c.published?"Unpublish":"Publish")+'</button><button data-instructor-delete="'+c._id+'">Delete</button></div></article>').join(""):'<div class="dashboard-empty">You have not created any courses yet. Use the form to create your first course draft.</div>';
     window.__instructorCourses=owned;
   }catch(error){$("#instructorSummary").innerHTML='<div class="dashboard-empty">'+escapeHtml(error.message)+'</div>';}
 }
 $("#refreshInstructor").addEventListener("click",loadInstructorStudio);
+$("#instructorProfileForm").addEventListener("submit",async event=>{
+ event.preventDefault();const fd=new FormData(event.currentTarget);
+ const payload={headline:fd.get("headline"),bio:fd.get("bio"),expertise:String(fd.get("expertise")||"").split(",").map(x=>x.trim()).filter(Boolean),avatarUrl:fd.get("avatarUrl")};
+ try{await api("/instructor/profile",{method:"PATCH",body:JSON.stringify(payload)});$("#instructorProfileMessage").textContent="Your public profile has been updated.";}
+ catch(error){$("#instructorProfileMessage").textContent=error.message;}
+});
+
 $("#instructorCourseForm").addEventListener("submit",async event=>{
   event.preventDefault();
   const form=event.currentTarget,fd=new FormData(form),id=fd.get("courseId");
@@ -415,6 +432,7 @@ function escapeHtml(value) { return String(value).replace(/[&<>"']/g, ch => ({ "
 addAccountUI();
 $("#detailsClose").addEventListener("click",()=>$("#courseDetailsModal").classList.add("hidden"));
 $("#courseDetailsModal").addEventListener("click",event=>{if(event.target.id==="courseDetailsModal")$("#courseDetailsModal").classList.add("hidden");});
+$("#courseDetailsContent").addEventListener("click",event=>{const button=event.target.closest("[data-instructor-profile]");if(button)showInstructorProfile(button.dataset.instructorProfile);const course=event.target.closest("[data-profile-course]");if(course)showCourseDetails(course.dataset.profileCourse);});
 $("#courseGrid").addEventListener("click", event => {
   const button = event.target.closest("[data-open]");
   if (button) syncEnrollment(button.dataset.open);
