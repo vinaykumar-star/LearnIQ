@@ -468,3 +468,31 @@ document.querySelectorAll("[data-hero-category]").forEach(button => button.addEv
   render();
   document.getElementById("coursesSection").scrollIntoView({ behavior: "smooth" });
 }));
+
+
+// Keep the mobile navigation usable after selecting a destination or tapping outside it.
+(function setupMobileNavigation(){
+  const sidebar=document.getElementById("sidebar");
+  const menu=document.getElementById("menuBtn");
+  if(!sidebar||!menu)return;
+  document.addEventListener("click",event=>{
+    if(window.matchMedia("(max-width: 760px)").matches &&
+       sidebar.classList.contains("open") &&
+       !sidebar.contains(event.target) &&
+       !menu.contains(event.target)){
+      sidebar.classList.remove("open");
+    }
+  });
+  sidebar.addEventListener("click",event=>{
+    if(event.target.closest(".nav-item") && window.matchMedia("(max-width: 760px)").matches){
+      sidebar.classList.remove("open");
+    }
+  });
+  menu.setAttribute("aria-expanded","false");
+  menu.addEventListener("click",()=>{
+    menu.setAttribute("aria-expanded",String(sidebar.classList.contains("open")));
+  });
+  sidebar.addEventListener("transitionend",()=>{
+    menu.setAttribute("aria-expanded",String(sidebar.classList.contains("open")));
+  });
+})();
