@@ -369,7 +369,7 @@ $("#instructorCourseForm").addEventListener("submit",async event=>{
   let lessons;
   try{lessons=JSON.parse(fd.get("lessons"));if(!Array.isArray(lessons)||!lessons.length)throw new Error();}
   catch(_){$("#instructorFormError").textContent="Lessons must be a valid, non-empty JSON array.";return;}
-  const payload={title:fd.get("title"),description:fd.get("description"),category:fd.get("category"),level:fd.get("level"),duration:fd.get("duration"),lessons};
+  const payload={title:fd.get("title"),description:fd.get("description"),category:fd.get("category"),level:fd.get("level"),duration:fd.get("duration"),language:fd.get("language"),outcomes:String(fd.get("outcomes")||"").split("\n").map(x=>x.trim()).filter(Boolean),prerequisites:String(fd.get("prerequisites")||"").split("\n").map(x=>x.trim()).filter(Boolean),lessons};
   try{
     await api("/instructor/courses"+(id?"/"+id:""),{method:id?"PATCH":"POST",body:JSON.stringify(payload)});
     form.reset();form.elements.courseId.value="";$("#instructorFormHeading").textContent="Create a course";$("#cancelInstructorEdit").classList.add("hidden");$("#instructorFormError").textContent="";
