@@ -24,6 +24,6 @@ const samples = [
     else if(existing.role!=="admin"){existing.role="admin";await existing.save();}
     console.log("Admin account ensured:",email);
   } else console.log("Admin seed skipped: ADMIN_EMAIL / ADMIN_PASSWORD not configured.");
-  for(const item of samples) { if(item.title==="Java Programming Foundations") await Course.updateOne({title:item.title},{$set:item,$setOnInsert:{createdBy:undefined}},{upsert:true}); else await Course.updateOne({title:item.title},{$setOnInsert:item},{upsert:true}); }
+  for(const item of samples) { if(item.title==="Java Programming Foundations") await Course.updateOne({title:item.title},{$set:item},{upsert:true}); else await Course.updateOne({title:item.title},{$setOnInsert:item},{upsert:true}); }
   console.log("Sample courses ensured."); process.exit(0);
 }catch(err){console.error(err);process.exit(1);}})();
