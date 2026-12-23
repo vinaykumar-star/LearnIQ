@@ -207,6 +207,11 @@ async function refreshCloudData() {
     const done = cloudEnrollments.reduce((sum, item) => sum + item.completedLessons.length, 0);
     $("#completedCount").textContent = String(done).padStart(2, "0");
     render();
+    if (["instructor","admin"].includes(account.role) && !document.querySelector('[data-view="instructor"]')) {
+      const nav = document.querySelector(".side-nav");
+      const studio = document.createElement("button"); studio.className = "nav-item"; studio.dataset.view = "instructor";
+      studio.innerHTML = "<span>✎</span> Instructor studio"; studio.addEventListener("click", loadInstructorStudio); nav.appendChild(studio);
+    }
     if (account.role === "admin" && !document.querySelector('[data-view="admin"]')) {
       const nav = document.querySelector(".side-nav");
       const admin = document.createElement("button"); admin.className = "nav-item"; admin.dataset.view = "admin";
@@ -294,6 +299,57 @@ document.querySelector('[data-view="dashboard"]').addEventListener("click",rende
 $("#dashboardCourses").addEventListener("click",event=>{
   const button=event.target.closest("[data-dashboard-course]");
   if(button)openCourse(button.dataset.dashboardCourse);
+});
+
+async function loadInstructorStudio(){
+  if(!account||!["instructor","admin"].includes(account.role)){toast("Instructor access is required.");return;}
+  $("#studentDashboard").classList.add("hidden");
+  $("#instructorDashboard").classList.remove("hidden");
+  $("#crumb").textContent="Instructor studio";
+  $("#instructorDashboard").scrollIntoView({behavior:"smooth",block:"start"});
+  $("#instructorSummary").innerHTML='<div class="dashboard-loading">Loading your teaching workspace…</div>';
+  try{
+    const {courses:owned,stats}=await api("/instructor/dashboard");
+    $("#instructorSummary").innerHTML='<div class="dashboard-metric"><span>Your courses</span><b>'+stats.courses+'</b></div><div class="dashboard-metric"><span>Published</span><b>'+stats.published+'</b></div><div class="dashboard-metric"><span>Student enrolments</span><b>'+stats.enrollments+'</b></div>';
+    $("#instructorCourses").innerHTML=owned.length?owned.map(c=>'<article class="instructor-course"><div><b>'+escapeHtml(c.title)+'</b><small>'+c.lessons.length+' lessons · '+(c.published?"Published":"Draft")+'</small></div><div class="instructor-course-actions"><button data-instructor-edit="'+c._id+'">Edit</button><button data-instructor-publish="'+c._id+'" data-published="'+c.published+'">'+(c.published?"Unpublish":"Publish")+'</button><button data-instructor-delete="'+c._id+'">Delete</button></div></article>').join(""):'<div class="dashboard-empty">You have not created any courses yet. Use the form to create your first course draft.</div>';
+    window.__instructorCourses=owned;
+  }catch(error){$("#instructorSummary").innerHTML='<div class="dashboard-empty">'+escapeHtml(error.message)+'</div>';}
+}
+$("#refreshInstructor").addEventListener("click",loadInstructorStudio);
+$("#instructorCourseForm").addEventListener("submit",async event=>{
+  event.preventDefault();
+  const form=event.currentTarget,fd=new FormData(form),id=fd.get("courseId");
+  let lessons;
+  try{lessons=JSON.parse(fd.get("lessons"));if(!Array.isArray(lessons)||!lessons.length)throw new Error();}
+  catch(_){$("#instructorFormError").textContent="Lessons must be a valid, non-empty JSON array.";return;}
+  const payload={title:fd.get("title"),description:fd.get("description"),category:fd.get("category"),level:fd.get("level"),duration:fd.get("duration"),lessons};
+  try{
+    await api("/instructor/courses"+(id?"/"+id:""),{method:id?"PATCH":"POST",body:JSON.stringify(payload)});
+    form.reset();form.elements.courseId.value="";$("#instructorFormHeading").textContent="Create a course";$("#cancelInstructorEdit").classList.add("hidden");$("#instructorFormError").textContent="";
+    toast("Course saved as draft.");await loadInstructorStudio();
+  }catch(error){$("#instructorFormError").textContent=error.message;}
+});
+$("#cancelInstructorEdit").addEventListener("click",()=>{
+  $("#instructorCourseForm").reset();$("#instructorCourseForm").elements.courseId.value="";
+  $("#instructorFormHeading").textContent="Create a course";$("#cancelInstructorEdit").classList.add("hidden");
+});
+$("#instructorCourses").addEventListener("click",async event=>{
+  const edit=event.target.closest("[data-instructor-edit]"),pub=event.target.closest("[data-instructor-publish]"),del=event.target.closest("[data-instructor-delete]");
+  if(edit){
+    const course=(window.__instructorCourses||[]).find(x=>x._id===edit.dataset.instructorEdit);if(!course)return;
+    const form=$("#instructorCourseForm");form.elements.courseId.value=course._id;form.elements.title.value=course.title;form.elements.description.value=course.description;
+    form.elements.category.value=course.category;form.elements.level.value=course.level;form.elements.duration.value=course.duration||"";
+    form.elements.lessons.value=JSON.stringify(course.lessons,null,2);$("#instructorFormHeading").textContent="Edit course";
+    $("#cancelInstructorEdit").classList.remove("hidden");form.scrollIntoView({behavior:"smooth",block:"center"});
+  }
+  if(pub){
+    try{await api("/instructor/courses/"+pub.dataset.instructorPublish,{method:"PATCH",body:JSON.stringify({published:pub.dataset.published!=="true"})});toast("Course publication status updated.");await loadInstructorStudio();}
+    catch(error){toast(error.message);}
+  }
+  if(del&&confirm("Delete this course from the catalogue?")){
+    try{await api("/instructor/courses/"+del.dataset.instructorDelete,{method:"DELETE"});toast("Course deleted.");await loadInstructorStudio();}
+    catch(error){toast(error.message);}
+  }
 });
 function escapeHtml(value) { return String(value).replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch])); }
 addAccountUI();
