@@ -1,9 +1,10 @@
 const router = require("express").Router();
 const Enrollment = require("../models/Enrollment");
 const Course = require("../models/Course");
+const QuizAttempt = require("../models/QuizAttempt");
 const { protect } = require("../middleware/auth");
 router.use(protect);
-router.get("/me", async (req, res, next) => {
+router.get("/dashboard", async (req, res, next) => {\n  try {\n    const [enrollments, recentAttempts] = await Promise.all([\n      Enrollment.find({ user: req.user._id }).populate({ path: "course", select: "title description category level icon lessons" }).sort({ lastAccessedAt: -1 }).lean(),\n      QuizAttempt.find({ user: req.user._id }).populate({ path: "quiz", select: "title" }).populate({ path: "course", select: "title" }).sort({ submittedAt: -1 }).limit(10).select("score correctCount totalQuestions passed submittedAt quiz course").lean()\n    ]);\n    res.json({ dashboard: { enrollments, recentAttempts } });\n  } catch (err) { next(err); }\n});\nrouter.get("/me", async (req, res, next) => {
   try {
     const enrollments = await Enrollment.find({ user: req.user._id }).populate("course").sort({ lastAccessedAt: -1 });
     res.json({ enrollments });
