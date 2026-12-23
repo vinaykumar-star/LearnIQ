@@ -25,7 +25,9 @@ router.post("/complete", async (req, res, next) => {
     if (!course) return res.status(404).json({ message: "Course not found." });
     const lessonExists = course.lessons.some(lesson => String(lesson._id) === String(lessonId));
     if (!lessonExists) return res.status(400).json({ message: "That lesson does not belong to this course." });
-    const enrollment = await Enrollment.findOneAndUpdate({ user: req.user._id, course: courseId }, { $addToSet: { completedLessons: lessonId }, $set: { lastAccessedAt: new Date() } }, { new: true, upsert: true, setDefaultsOnInsert: true });
+    const existingEnrollment = await Enrollment.findOne({ user: req.user._id, course: courseId });
+    if (!existingEnrollment) return res.status(403).json({ message: "Enrol in this course before completing lessons." });
+    const enrollment = await Enrollment.findOneAndUpdate({ user: req.user._id, course: courseId }, { $addToSet: { completedLessons: lessonId }, $set: { lastAccessedAt: new Date() } }, { new: true });
     res.json({ enrollment });
   } catch (err) { next(err); }
 });
