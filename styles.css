@@ -37,3 +37,25 @@
 .dashboard-summary>.dashboard-loading,.dashboard-summary>.dashboard-empty{grid-column:1/-1}
 @media(max-width:760px){.dashboard-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.dashboard-columns{grid-template-columns:1fr}}
 @media(max-width:440px){.dashboard-summary{gap:7px}.dashboard-metric{padding:12px}.dashboard-metric b{font-size:21px}.dashboard-course{flex-wrap:wrap}.dashboard-continue{margin-left:auto}}
+
+/* Instructor studio */
+.instructor-dashboard{padding:20px 0 28px;border-bottom:1px solid var(--line);margin-bottom:28px}
+.instructor-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:15px 0}
+.instructor-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+.instructor-form{padding:17px;background:#fff;border:1px solid var(--line);border-radius:12px}
+.instructor-form h3{font:600 15px 'Space Grotesk';margin:0 0 12px}
+.instructor-form label{display:block;margin:10px 0;color:#646579;font-size:10px;font-weight:700}
+.instructor-form input,.instructor-form textarea,.instructor-form select{display:block;width:100%;margin-top:6px;padding:10px;border:1px solid #e8eaf1;border-radius:8px;font:11px 'DM Sans';color:#343047;background:white}
+.instructor-form textarea{min-height:75px;resize:vertical}
+.instructor-form .lesson-json{min-height:250px;font:10px/1.5 ui-monospace,monospace}
+.instructor-fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.instructor-help{display:block;color:#9694a5;font-size:9px;line-height:1.5}
+.instructor-actions{display:flex;align-items:center;gap:10px;margin-top:12px}
+.instructor-course-list{display:grid;gap:9px}
+.instructor-course{padding:12px;border:1px solid var(--line);border-radius:10px;background:#fff}
+.instructor-course>div:first-child b{font-size:11px;color:#39354e}
+.instructor-course small{display:block;font-size:9px;color:#8e8b9d;margin-top:4px}
+.instructor-course-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.instructor-course-actions button{border:0;border-radius:6px;background:#f1efff;color:#6954ce;padding:7px 9px;font-size:9px;font-weight:700}
+.instructor-course-actions button[data-instructor-delete]{background:#fff0f1;color:#c35b68}
+@media(max-width:760px){.instructor-layout{grid-template-columns:1fr}}
