@@ -18,15 +18,15 @@ router.get("/dashboard", async (req,res,next) => {
 });
 router.post("/courses", async (req,res,next) => {
   try {
-    const {title,description,category,level,duration,lessons}=req.body;
+    const {title,description,category,level,duration,language,outcomes,prerequisites,lessons}=req.body;
     if(!title||!description||!category||!Array.isArray(lessons)||!lessons.length) return res.status(400).json({message:"Title, description, category and at least one lesson are required."});
-    const course=await Course.create({title,description,category,level,duration,lessons,published:false,createdBy:req.user._id});
+    const course=await Course.create({title,description,category,level,duration,language,outcomes,prerequisites,lessons,published:false,createdBy:req.user._id});
     res.status(201).json({course});
   } catch(err){next(err);}
 });
 router.patch("/courses/:id", async (req,res,next) => {
   try {
-    const allowed=["title","description","category","level","duration","lessons","published"];
+    const allowed=["title","description","category","level","duration","language","outcomes","prerequisites","lessons","published"];
     const updates=Object.fromEntries(Object.entries(req.body).filter(([key])=>allowed.includes(key)));
     if(!Object.keys(updates).length) return res.status(400).json({message:"No supported course fields were supplied."});
     const existing=await Course.findOne({_id:req.params.id,...(req.user.role==="admin"?{}:{createdBy:req.user._id})});
