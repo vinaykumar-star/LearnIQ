@@ -8,7 +8,7 @@
     "start": "node server.js",
     "dev": "nodemon server.js",
     "seed": "node backend/seed.js",
-    "check": "node --check server.js && node --check backend/config/db.js && node --check backend/seed.js && node --check backend/models/User.js && node --check backend/models/Course.js && node --check backend/models/Enrollment.js && node --check backend/middleware/auth.js && node --check backend/utils/token.js && node --check backend/routes/auth.js && node --check backend/routes/courses.js && node --check backend/routes/progress.js && node --check backend/routes/admin.js && node --check app.js && node --check backend/routes/courses.js"
+    "check": "node --check server.js && node --check backend/config/db.js && node --check backend/seed.js && node --check backend/models/User.js && node --check backend/models/Course.js && node --check backend/models/Enrollment.js && node --check backend/models/Quiz.js && node --check backend/models/QuizAttempt.js && node --check backend/middleware/auth.js && node --check backend/utils/token.js && node --check backend/routes/auth.js && node --check backend/routes/courses.js && node --check backend/routes/progress.js && node --check backend/routes/quizzes.js && node --check backend/routes/admin.js && node --check app.js && node --check backend/routes/courses.js"
   },
   "engines": {
     "node": ">=20"
