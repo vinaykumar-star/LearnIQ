@@ -17,8 +17,13 @@ app.use(express.urlencoded({ extended: false, limit: "20kb" }));
 app.use("/api/auth", rateLimit({ windowMs: 15 * 60 * 1000, limit: 30, standardHeaders: "draft-7", legacyHeaders: false }));
 app.use("/api/auth", require("./backend/routes/auth"));
 app.use("/api/courses", require("./backend/routes/courses"));
+app.use("/api/reviews", require("./backend/routes/reviews"));
+app.use("/api/wishlist", require("./backend/routes/wishlist"));
 app.use("/api/progress", require("./backend/routes/progress"));
+app.use("/api/quizzes", require("./backend/routes/quizzes"));
 app.use("/api/admin", require("./backend/routes/admin"));
+app.use("/api/instructor", require("./backend/routes/instructor"));
+app.use("/api/instructors", require("./backend/routes/instructors"));
 app.get("/api/health", (req, res) => res.json({ status: "ok", service: "LearnIQ API", timestamp: new Date().toISOString() }));
 
 const publicDir = path.join(__dirname);
