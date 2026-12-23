@@ -59,3 +59,48 @@
 .instructor-course-actions button{border:0;border-radius:6px;background:#f1efff;color:#6954ce;padding:7px 9px;font-size:9px;font-weight:700}
 .instructor-course-actions button[data-instructor-delete]{background:#fff0f1;color:#c35b68}
 @media(max-width:760px){.instructor-layout{grid-template-columns:1fr}}
+
+/* Professional course marketplace */
+.course-controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.course-controls select{border:1px solid var(--line);background:#fff;color:#666477;border-radius:8px;padding:9px 10px;font:10px 'DM Sans';max-width:145px}
+.market-rating{display:flex;align-items:center;gap:7px;margin:9px 0 3px}
+.market-rating b,.details-rating b{font-size:11px;color:#b17b2e}
+.market-rating span{font-size:9px;color:#9995a7}
+.market-instructor{font-size:9px;color:#89869a;margin:4px 0 10px}
+.course-card .course-open{display:block;margin-top:12px;width:100%;border:0;background:#f1efff;color:#6e57df;padding:10px;border-radius:7px;font-size:10px;font-weight:700;cursor:pointer}
+.course-start-link{width:100%;margin-top:6px;padding:8px;border:0;background:transparent;color:#77718f;font-size:9px;font-weight:700;cursor:pointer}
+.course-details-modal{width:min(880px,96vw);max-height:90vh;overflow:auto}
+.details-heading{display:flex;justify-content:space-between;gap:20px;align-items:flex-start;margin:15px 0}
+.details-heading h2{font:600 27px 'Space Grotesk';color:#302b4b;margin:9px 0}
+.details-heading p{font-size:12px;color:#777b8c;line-height:1.7;max-width:650px}
+.details-icon{width:74px;height:74px;flex:none;display:grid;place-items:center;background:#f0edff;border-radius:18px;font-size:32px;color:#7059d7}
+.details-rating{display:flex;gap:10px;align-items:center;margin:10px 0}
+.details-rating span{font-size:10px;color:#9290a5}
+.details-facts{display:flex;flex-wrap:wrap;gap:9px;margin:16px 0;padding:13px;background:#faf9ff;border:1px solid #eeedf5;border-radius:10px}
+.details-facts span{font-size:10px;color:#6f6b82}
+.details-columns{display:grid;grid-template-columns:1fr 1fr;gap:24px;padding:10px 0 18px}
+.details-columns h3,.details-reviews h3{font:600 15px 'Space Grotesk';color:#343047;margin:13px 0}
+.details-columns ul{padding-left:18px;margin:0}
+.details-columns li{font-size:11px;line-height:1.8;color:#77758a}
+.details-lessons{padding-left:20px;margin:0}
+.details-lessons li{padding:7px 0;border-bottom:1px solid #f0eef5;color:#4c4961;font-size:10px}
+.details-lessons small{display:block;color:#9a97a8;margin-top:4px}
+.details-actions{display:flex;gap:10px;align-items:center;padding:14px 0;border-top:1px solid #efedf5;border-bottom:1px solid #efedf5}
+.details-actions .auth-switch{border:1px solid #e9e5f6;border-radius:8px;padding:11px 14px;color:#6e57d5;background:white}
+.details-reviews{padding-top:14px}
+.details-reviews>.section-heading p{font-size:10px;color:#9693a5}
+.market-review{padding:13px;margin:9px 0;background:#faf9ff;border:1px solid #eeedf5;border-radius:9px}
+.market-review-top{display:flex;justify-content:space-between;gap:10px}
+.market-review-top b{font-size:10px;color:#48445f}
+.market-review-top span{font-size:11px;color:#c08b36;white-space:nowrap}
+.market-review>strong{display:block;margin-top:7px;font-size:10px;color:#55516a}
+.market-review p{font-size:10px;line-height:1.6;color:#77758a;margin:6px 0}
+.market-review small{font-size:9px;color:#aaa6b4}
+.review-form{display:grid;gap:10px;margin-top:16px;padding:16px;background:#fff;border:1px solid var(--line);border-radius:10px}
+.review-form h3{margin:0}
+.review-form label{display:grid;gap:6px;font-size:10px;font-weight:700;color:#69657b}
+.review-form input,.review-form select,.review-form textarea{width:100%;padding:10px;border:1px solid #e8e6ef;border-radius:7px;font:11px 'DM Sans';color:#403c55}
+.review-form textarea{min-height:90px;resize:vertical}
+.review-form>small,.review-gate{font-size:9px;color:#9693a5}
+.review-gate{margin-top:12px;padding:12px;background:#faf9ff;border-radius:8px}
+@media(max-width:650px){.course-controls{width:100%}.course-controls select{flex:1;max-width:none}.details-heading h2{font-size:21px}.details-icon{width:52px;height:52px;font-size:24px}.details-columns{grid-template-columns:1fr;gap:5px}.details-actions{align-items:stretch;flex-direction:column}.details-actions>*{width:100%}}
