@@ -185,7 +185,7 @@ async function showInstructorProfile(instructorId){
  const modal=$("#courseDetailsModal"),area=$("#courseDetailsContent");modal.classList.remove("hidden");area.innerHTML='<div class="dashboard-loading">Loading instructor profile…</div>';
  try{
   const {instructor,courses:created}=await api("/instructors/"+instructorId);
-  const avatar= /^https?:\\/\\//i.test(instructor.avatarUrl||"")?'<img class="instructor-avatar" src="'+escapeHtml(instructor.avatarUrl)+'" alt="">':'<div class="instructor-avatar-placeholder">✦</div>';
+  const avatar= /^https?:\/\//i.test(instructor.avatarUrl||"")?'<img class="instructor-avatar" src="'+escapeHtml(instructor.avatarUrl)+'" alt="">':'<div class="instructor-avatar-placeholder">✦</div>';
   area.innerHTML='<div class="eyebrow">MEET YOUR INSTRUCTOR</div><div class="public-instructor-heading">'+avatar+'<div><h2>'+escapeHtml(instructor.name)+'</h2><p>'+escapeHtml(instructor.headline||"LearnIQ Instructor")+'</p></div></div><p class="public-instructor-bio">'+escapeHtml(instructor.bio||"This instructor has not added a biography yet.")+'</p><div class="instructor-expertise">'+(instructor.expertise||[]).map(item=>'<span>'+escapeHtml(item)+'</span>').join("")+'</div><h3 class="dashboard-subtitle">Published courses</h3><div class="profile-course-list">'+(created.length?created.map(course=>'<article><div><b>'+escapeHtml(course.title)+'</b><small>'+escapeHtml(course.category)+' · '+escapeHtml(course.level)+' · '+course.lessonCount+' lessons</small></div><button data-profile-course="'+course._id+'">View course →</button></article>').join(""):'<div class="dashboard-empty">No published courses yet.</div>')+'</div>';
  }catch(error){area.innerHTML='<div class="dashboard-empty">'+escapeHtml(error.message)+'</div>';}
 }
