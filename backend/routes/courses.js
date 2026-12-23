@@ -21,7 +21,7 @@ router.get("/", async (req, res, next) => {
       const term = String(req.query.search).slice(0, 80).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
       filter.$or = [{ title: { $regex: term, $options: "i" } }, { description: { $regex: term, $options: "i" } }];
     }
-    const courses = await Course.find(filter).populate("createdBy", "name").sort({ createdAt: -1 }).limit(500).lean();
+    const courses = await Course.find(filter).populate("createdBy", "name headline bio expertise avatarUrl").sort({ createdAt: -1 }).limit(500).lean();
     const ids = courses.map(course => course._id);
     const [ratings, enrollmentRows] = await Promise.all([
       ratingMap(ids),
@@ -30,7 +30,7 @@ router.get("/", async (req, res, next) => {
     const enrollments = new Map(enrollmentRows.map(row => [String(row._id), row.count]));
     let results = courses.map(course => ({
       ...course,
-      instructor: course.createdBy ? { id: course.createdBy._id, name: course.createdBy.name } : null,
+      instructor: course.createdBy ? { id: course.createdBy._id, name: course.createdBy.name, headline: course.createdBy.headline, bio: course.createdBy.bio, expertise: course.createdBy.expertise, avatarUrl: course.createdBy.avatarUrl } : null,
       rating: ratings.get(String(course._id)) || { average: 0, count: 0 },
       enrollmentCount: enrollments.get(String(course._id)) || 0
     }));
