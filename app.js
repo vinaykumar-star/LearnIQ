@@ -290,6 +290,7 @@ async function renderStudentDashboard(){
   }
 }
 $("#refreshDashboard").addEventListener("click",renderStudentDashboard);
+document.querySelector('[data-view="dashboard"]').addEventListener("click",renderStudentDashboard);
 $("#dashboardCourses").addEventListener("click",event=>{
   const button=event.target.closest("[data-dashboard-course]");
   if(button)openCourse(button.dataset.dashboardCourse);
