@@ -1,0 +1,13 @@
+const mongoose = require("mongoose");
+const courseSchema = new mongoose.Schema({
+  title: { type: String, required: true, trim: true, maxlength: 100 },
+  description: { type: String, required: true, trim: true, maxlength: 1000 },
+  category: { type: String, required: true, enum: ["Programming", "Data", "Career", "Design", "Cloud"] },
+  level: { type: String, enum: ["Beginner", "Intermediate", "Advanced"], default: "Beginner" },
+  duration: { type: String, default: "Self paced", maxlength: 40 },
+  icon: { type: String, default: "✦", maxlength: 8 },
+  lessons: [{ title: { type: String, required: true, maxlength: 120 }, description: { type: String, default: "", maxlength: 500 }, order: { type: Number, default: 0 } }],
+  published: { type: Boolean, default: true },
+  createdBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" }
+}, { timestamps: true });
+module.exports = mongoose.model("Course", courseSchema);
