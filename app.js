@@ -46,7 +46,7 @@ async function openCourse(id){
   if(!card)return;
   let courseDoc=null;
   if(getToken()) {
-    try { await api("/progress/enroll/"+id,{method:"POST",body:"{}"}); } catch(error) { toast(error.message); }
+    try { await api("/progress/enroll/"+id,{method:"POST",body:"{}"}); const progress=await api("/progress/me"); cloudEnrollments=progress.enrollments; window.__learniqCloudEnrollments=cloudEnrollments; } catch(error) { toast(error.message); }
   }
   try { const result=await api("/courses/"+id); courseDoc=result.course; } catch(_) {}
   activeCourseDocument=courseDoc;
