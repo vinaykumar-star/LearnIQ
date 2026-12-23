@@ -1,9 +1,24 @@
 const router = require("express").Router();
 const Course = require("../models/Course");
 const Enrollment = require("../models/Enrollment");
+const User = require("../models/User");
 const { protect } = require("../middleware/auth");
 router.use(protect, (req,res,next) => ["instructor","admin"].includes(req.user.role) ? next() : res.status(403).json({message:"Instructor access is required."}));
 const ownerFilter = user => user.role === "admin" ? {} : { createdBy: user._id };
+router.get("/profile",async(req,res,next)=>{
+  try{const user=await User.findById(req.user._id).select("name email role headline bio expertise avatarUrl");res.json({profile:user});}
+  catch(err){next(err);}
+});
+router.patch("/profile",async(req,res,next)=>{
+  try{
+    const headline=String(req.body.headline||"").trim(),bio=String(req.body.bio||"").trim();
+    const expertise=Array.isArray(req.body.expertise)?req.body.expertise.map(x=>String(x).trim()).filter(Boolean).slice(0,12):[];
+    const avatarUrl=String(req.body.avatarUrl||"").trim();
+    if(headline.length>120||bio.length>800||avatarUrl.length>1000||expertise.some(x=>x.length>80))return res.status(400).json({message:"One or more profile fields exceed the allowed length."});
+    const user=await User.findByIdAndUpdate(req.user._id,{headline,bio,expertise,avatarUrl},{new:true,runValidators:true}).select("name email role headline bio expertise avatarUrl");
+    res.json({profile:user});
+  }catch(err){next(err);}
+});
 router.get("/dashboard", async (req,res,next) => {
   try {
     const filter = ownerFilter(req.user);
