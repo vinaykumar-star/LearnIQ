@@ -154,6 +154,35 @@ async function api(path, options = {}) {
   if (!response.ok) throw new Error(data.message || "Request failed.");
   return data;
 }
+function toCourseCard(course,index){
+ const tones=["peach","violet","blue","mint","yellow","pink"];
+ return {id:course._id,title:course.title,category:course.category,level:course.level,lessons:course.lessons?.length||0,time:course.duration||"Self paced",icon:course.icon||"✦",tone:tones[index%tones.length],description:course.description,lesson:course.lessons?.[0]?.title||"Course introduction",cloudLessons:course.lessons||[],rating:course.rating||{average:0,count:0},instructor:course.instructor||null,enrollmentCount:course.enrollmentCount||0};
+}
+async function loadWishlist(){
+ if(!getToken()){window.__learniqWishlist=[];return;}
+ try{const data=await api("/wishlist");window.__learniqWishlist=data.items.map(course=>String(course._id));}
+ catch(error){window.__learniqWishlist=[];}
+}
+async function showCourseDetails(courseId){
+ const modal=$("#courseDetailsModal"),area=$("#courseDetailsContent");
+ modal.classList.remove("hidden");area.innerHTML='<div class="dashboard-loading">Loading course details and learner reviews…</div>';
+ try{
+  const [{course},{reviews}]=await Promise.all([api("/courses/"+courseId),api("/reviews/course/"+courseId)]);
+  const enrolled=(cloudEnrollments||[]).some(item=>String(item.course?._id||item.course)===String(courseId));
+  const rating=course.rating||{average:0,count:0};
+  const outcomes=(course.outcomes||[]).length?course.outcomes.map(x=>'<li>'+escapeHtml(x)+'</li>').join(""):'<li>Course outcomes will be provided by the instructor.</li>';
+  const prerequisites=(course.prerequisites||[]).length?course.prerequisites.map(x=>'<li>'+escapeHtml(x)+'</li>').join(""):'<li>No prerequisites listed.</li>';
+  const reviewHtml=reviews.length?reviews.map(r=>'<article class="market-review"><div class="market-review-top"><b>'+escapeHtml(r.user.name)+'</b><span>'+("★".repeat(r.rating))+("☆".repeat(5-r.rating))+'</span></div>'+(r.title?'<strong>'+escapeHtml(r.title)+'</strong>':"")+'<p>'+escapeHtml(r.comment||"No written comment.")+'</p><small>'+new Date(r.createdAt).toLocaleDateString("en-IN")+'</small></article>').join(""):'<div class="dashboard-empty">No learner reviews yet. Be the first to share feedback after enrolling.</div>';
+  area.innerHTML='<div class="eyebrow">COURSE OVERVIEW</div><div class="details-heading"><div><span class="course-category">'+escapeHtml(String(course.category).toUpperCase())+' · '+escapeHtml(course.level)+'</span><h2>'+escapeHtml(course.title)+'</h2><p>'+escapeHtml(course.description)+'</p><div class="details-rating"><b>'+(rating.count?rating.average.toFixed(1)+" ★":"Not rated yet")+'</b><span>'+rating.count+' reviews · '+(course.enrollmentCount||0)+' learners</span></div><div class="market-instructor">Instructor: '+escapeHtml(course.instructor?.name||"LearnIQ team")+'</div></div><div class="details-icon">'+escapeHtml(course.icon||"✦")+'</div></div><div class="details-facts"><span>◷ '+escapeHtml(course.duration||"Self paced")+'</span><span>▤ '+course.lessons.length+' lessons</span><span>◎ '+escapeHtml(course.language||"English")+'</span></div><div class="details-columns"><section><h3>What you will learn</h3><ul>'+outcomes+'</ul><h3>Prerequisites</h3><ul>'+prerequisites+'</ul></section><section><h3>Course content</h3><ol class="details-lessons">'+course.lessons.map(lesson=>'<li><b>'+escapeHtml(lesson.title)+'</b><small>'+Number(lesson.estimatedMinutes||10)+' min · '+escapeHtml(lesson.contentType||"article")+'</small></li>').join("")+'</ol></section></div><div class="details-actions"><button class="primary-btn" id="detailsStartCourse">Start learning →</button><button class="auth-switch" id="detailsSaveCourse">♡ Save course</button></div><section class="details-reviews"><div class="section-heading"><div><h3>Learner reviews</h3><p>'+rating.count+' verified course review(s)</p></div></div>'+reviewHtml+(enrolled?'<form id="courseReviewForm" data-course-id="'+courseId+'" class="review-form"><h3>Share your experience</h3><label>Your rating<select name="rating" required><option value="">Choose stars</option><option value="5">5 – Excellent</option><option value="4">4 – Very good</option><option value="3">3 – Good</option><option value="2">2 – Fair</option><option value="1">1 – Poor</option></select></label><label>Review title<input name="title" maxlength="100" placeholder="Summarise your experience"></label><label>Your feedback<textarea name="comment" maxlength="1500" placeholder="What did you learn? What could be improved?"></textarea></label><button class="primary-btn" type="submit">Submit review →</button><small>You can update your review later by submitting again.</small></form>':'<div class="review-gate">Enroll in this course before submitting a review.</div>')+'</section>';
+  $("#detailsStartCourse").addEventListener("click",()=>{modal.classList.add("hidden");openCourse(courseId);});
+  $("#detailsSaveCourse").addEventListener("click",async()=>{if(!getToken()){showAuth();toast("Sign in to save courses to your wishlist.");return;}try{await api("/wishlist/"+courseId,{method:"POST",body:"{}"});await loadWishlist();render();toast("Course saved to your wishlist.");}catch(error){toast(error.message);}});
+  const form=$("#courseReviewForm");if(form)form.addEventListener("submit",async event=>{event.preventDefault();const values=Object.fromEntries(new FormData(form).entries());try{await api("/reviews/course/"+courseId,{method:"POST",body:JSON.stringify(values)});toast("Your review has been saved.");await loadMarketplace();await showCourseDetails(courseId);}catch(error){toast(error.message);}});
+ }catch(error){area.innerHTML='<div class="dashboard-empty">'+escapeHtml(error.message)+'</div>';}
+}
+async function loadMarketplace(){
+ try{const result=await api("/courses?limit=50");if(result.courses){courses.splice(0,courses.length,...result.courses.map(toCourseCard));render();}}
+ catch(_){/* Keep the local browse catalogue if the API is unavailable. */}
+}
 function addAccountUI() {
   const actions = document.querySelector(".top-actions");
   const button = document.createElement("button");
