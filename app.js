@@ -262,6 +262,38 @@ async function showAdmin() {
     f.scrollIntoView({ behavior: "smooth", block: "center" });
   });
 }
+async function renderStudentDashboard(){
+  const summary=$("#dashboardSummary"), courseList=$("#dashboardCourses"), attemptsList=$("#dashboardAttempts");
+  if(!getToken()){
+    summary.innerHTML='<div class="dashboard-empty">Sign in to see your personal learning dashboard.</div>';
+    courseList.innerHTML='<div class="dashboard-empty">Your enrolled courses will appear here.</div>';
+    attemptsList.innerHTML='<div class="dashboard-empty">Your quiz results will appear here.</div>';
+    return;
+  }
+  summary.innerHTML='<div class="dashboard-loading">Loading your learning activity…</div>';
+  try{
+    const {dashboard}=await api("/progress/dashboard");
+    const enrolled=dashboard.enrollments||[], attempts=dashboard.recentAttempts||[];
+    const completed=enrolled.reduce((n,e)=>n+(e.completedLessons?.length||0),0);
+    const finished=enrolled.filter(e=>e.course&&e.course.lessons?.length>0&&e.completedLessons.length>=e.course.lessons.length).length;
+    const average=attempts.length?Math.round(attempts.reduce((n,a)=>n+a.score,0)/attempts.length):null;
+    summary.innerHTML='<article class="dashboard-metric"><span>Enrolled courses</span><b>'+enrolled.length+'</b><small>Courses in your library</small></article><article class="dashboard-metric"><span>Lessons completed</span><b>'+completed+'</b><small>Saved to your account</small></article><article class="dashboard-metric"><span>Courses completed</span><b>'+finished+'</b><small>Based on published lessons</small></article><article class="dashboard-metric"><span>Quiz average</span><b>'+(average===null?"—":average+"%")+'</b><small>'+attempts.length+' recent attempts shown</small></article>';
+    courseList.innerHTML=enrolled.length?enrolled.map(e=>{
+      const c=e.course;if(!c)return "";
+      const total=c.lessons?.length||0,done=e.completedLessons?.length||0,pct=total?Math.min(100,Math.round(done/total*100)):0;
+      return '<article class="dashboard-course"><div class="dashboard-course-icon">'+escapeHtml(c.icon||"✦")+'</div><div class="dashboard-course-main"><b>'+escapeHtml(c.title)+'</b><small>'+done+' of '+total+' lessons completed</small><div class="dashboard-progress"><i style="width:'+pct+'%"></i></div></div><button class="dashboard-continue" data-dashboard-course="'+c._id+'">'+(pct===100?"Review":"Continue")+' →</button></article>';
+    }).join(""):'<div class="dashboard-empty">You have not enrolled in a course yet. Explore the catalogue and open a course to add it to your learning list.</div>';
+    attemptsList.innerHTML=attempts.length?attempts.map(a=>'<article class="dashboard-attempt"><div><b>'+escapeHtml(a.quiz?.title||"Course assessment")+'</b><small>'+escapeHtml(a.course?.title||"Course")+' · '+new Date(a.submittedAt).toLocaleDateString("en-IN")+'</small></div><strong class="'+(a.passed?"attempt-passed":"attempt-review")+'">'+a.score+'%</strong></article>').join(""):'<div class="dashboard-empty">No quiz attempts yet. Complete a lesson and take a course assessment to see your results here.</div>';
+  }catch(error){
+    summary.innerHTML='<div class="dashboard-empty">'+escapeHtml(error.message)+'</div>';
+    courseList.innerHTML="";attemptsList.innerHTML="";
+  }
+}
+$("#refreshDashboard").addEventListener("click",renderStudentDashboard);
+$("#dashboardCourses").addEventListener("click",event=>{
+  const button=event.target.closest("[data-dashboard-course]");
+  if(button)openCourse(button.dataset.dashboardCourse);
+});
 function escapeHtml(value) { return String(value).replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch])); }
 addAccountUI();
 $("#courseGrid").addEventListener("click", event => {
