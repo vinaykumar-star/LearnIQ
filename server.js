@@ -23,7 +23,8 @@ app.get("/api/health", (req, res) => res.json({ status: "ok", service: "LearnIQ 
 
 const publicDir = path.join(__dirname);
 // Never expose server-side source files through the public static directory.
-app.use("/backend", (req, res) => res.sendStatus(404));
+app.use(["/backend", "/node_modules", "/.git", "/.github"], (req, res) => res.sendStatus(404));
+app.get(["/server.js", "/package.json", "/package-lock.json", "/render.yaml", "/README.md"], (req, res) => res.sendStatus(404));
 app.use(express.static(publicDir, { index: "index.html", dotfiles: "ignore" }));
 app.get("*", (req, res, next) => {
   if (req.path.startsWith("/api/")) return next();
