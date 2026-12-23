@@ -35,3 +35,183 @@ $("#courseGrid").addEventListener("click",e=>{const b=e.target.closest("[data-op
 $("#menuBtn").addEventListener("click",()=>$("#sidebar").classList.toggle("open"));
 $("#today").textContent=new Intl.DateTimeFormat("en-IN",{weekday:"short",day:"numeric",month:"short"}).format(new Date());
 render();
+
+// Full-stack LearnIQ integration. The dashboard remains browseable without an account;
+// signing in enables cloud-saved enrolments, lesson progress and admin tools.
+const API = "/api";
+let account = null;
+let cloudEnrollments = [];
+let selectedCloudCourse = null;
+const getToken = () => sessionStorage.getItem("learniq-token");
+async function api(path, options = {}) {
+  const headers = { "Content-Type": "application/json", ...(options.headers || {}) };
+  if (getToken()) headers.Authorization = "Bearer " + getToken();
+  const response = await fetch(API + path, { ...options, headers });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.message || "Request failed.");
+  return data;
+}
+function addAccountUI() {
+  const actions = document.querySelector(".top-actions");
+  const button = document.createElement("button");
+  button.id = "accountButton"; button.className = "account-button";
+  button.textContent = "Sign in";
+  actions.insertBefore(button, actions.firstChild);
+  button.addEventListener("click", () => account ? showAccountMenu() : showAuth());
+  const auth = document.createElement("div");
+  auth.id = "authLayer"; auth.className = "modal-backdrop hidden";
+  auth.innerHTML = '<div class="modal auth-modal"><button class="modal-close" id="authClose" aria-label="Close">×</button><div class="eyebrow">WELCOME TO LEARNIQ</div><div class="modal-icon">✦</div><h2 id="authHeading">Welcome back</h2><p id="authHint">Sign in to sync your learning across devices.</p><form id="authForm"><label id="nameField" class="auth-field hidden">Full name<input name="name" minlength="2" maxlength="60" autocomplete="name"></label><label class="auth-field">Email address<input name="email" type="email" required autocomplete="email"></label><label class="auth-field">Password<input name="password" type="password" required minlength="8" autocomplete="current-password"></label><p id="authError" class="auth-error"></p><button class="primary-btn modal-start" type="submit" id="authSubmit">Sign in →</button></form><button class="auth-switch" id="authSwitch">New to LearnIQ? Create an account</button><small class="modal-note">Your account is protected with password hashing and signed sessions.</small></div>';
+  document.body.appendChild(auth);
+  $("#authClose").addEventListener("click", () => auth.classList.add("hidden"));
+  auth.addEventListener("click", e => { if (e.target === auth) auth.classList.add("hidden"); });
+  $("#authSwitch").addEventListener("click", () => setAuthMode(authMode === "login" ? "register" : "login"));
+  $("#authForm").addEventListener("submit", submitAuth);
+}
+let authMode = "login";
+function setAuthMode(mode) {
+  authMode = mode;
+  $("#authHeading").textContent = mode === "login" ? "Welcome back" : "Create your account";
+  $("#authHint").textContent = mode === "login" ? "Sign in to sync your learning across devices." : "Join LearnIQ and keep your progress with you.";
+  $("#nameField").classList.toggle("hidden", mode === "login");
+  $("#nameField input").required = mode === "register";
+  $("#authSubmit").textContent = mode === "login" ? "Sign in →" : "Create account →";
+  $("#authSwitch").textContent = mode === "login" ? "New to LearnIQ? Create an account" : "Already registered? Sign in";
+  $("#authError").textContent = "";
+}
+function showAuth() { setAuthMode("login"); $("#authLayer").classList.remove("hidden"); }
+function showAccountMenu() {
+  const choice = account.role === "admin" ? "Admin dashboard,Sign out" : "Sign out";
+  const selected = window.prompt("Signed in as " + account.name + "\n" + choice + "\nEnter an option:");
+  if (selected && selected.toLowerCase().includes("admin") && account.role === "admin") showAdmin();
+  else if (selected && selected.toLowerCase().includes("sign")) signOut();
+}
+async function submitAuth(event) {
+  event.preventDefault();
+  const form = new FormData(event.currentTarget);
+  const payload = Object.fromEntries(form.entries());
+  $("#authError").textContent = "";
+  $("#authSubmit").disabled = true;
+  try {
+    const result = await api("/auth/" + authMode, { method: "POST", body: JSON.stringify(payload) });
+    sessionStorage.setItem("learniq-token", result.token);
+    account = result.user;
+    $("#authLayer").classList.add("hidden");
+    await refreshCloudData();
+    toast("Welcome, " + account.name + "!");
+  } catch (error) { $("#authError").textContent = error.message; }
+  finally { $("#authSubmit").disabled = false; }
+}
+function signOut() {
+  sessionStorage.removeItem("learniq-token"); account = null; cloudEnrollments = [];
+  $("#accountButton").textContent = "Sign in";
+  const adminNav = document.querySelector('[data-view="admin"]'); if (adminNav) adminNav.remove();
+  state.completed = []; persist(); toast("You have signed out.");
+}
+async function refreshCloudData() {
+  if (!getToken()) return;
+  try {
+    const [me, courseResult, progress] = await Promise.all([api("/auth/me"), api("/courses"), api("/progress/me")]);
+    account = me.user; cloudEnrollments = progress.enrollments;
+    $("#accountButton").textContent = account.name.split(" ")[0];
+    if (courseResult.courses.length) {
+      const tones = ["peach", "violet", "blue", "mint", "yellow", "pink"];
+      courses.splice(0, courses.length, ...courseResult.courses.map((c, i) => ({
+        id: c._id, title: c.title, category: c.category, level: c.level,
+        lessons: c.lessons.length, time: c.duration, icon: c.icon || "✦",
+        tone: tones[i % tones.length], description: c.description,
+        lesson: c.lessons[0]?.title || "Course introduction",
+        cloudLessons: c.lessons
+      })));
+    }
+    const done = cloudEnrollments.reduce((sum, item) => sum + item.completedLessons.length, 0);
+    $("#completedCount").textContent = String(done).padStart(2, "0");
+    render();
+    if (account.role === "admin" && !document.querySelector('[data-view="admin"]')) {
+      const nav = document.querySelector(".side-nav");
+      const admin = document.createElement("button"); admin.className = "nav-item"; admin.dataset.view = "admin";
+      admin.innerHTML = "<span>⚙</span> Admin dashboard"; admin.addEventListener("click", showAdmin); nav.appendChild(admin);
+    }
+  } catch (error) {
+    sessionStorage.removeItem("learniq-token"); account = null;
+    $("#accountButton").textContent = "Sign in";
+    toast("Session expired. Please sign in again.");
+  }
+}
+async function syncEnrollment(courseId) {
+  if (!getToken()) return;
+  try { await api("/progress/enroll/" + courseId, { method: "POST", body: "{}" }); }
+  catch (error) { toast(error.message); }
+}
+async function showAdmin() {
+  if (!account || account.role !== "admin") return;
+  let stats = { students: 0, courses: 0, enrollments: 0 };
+  let list = [];
+  try {
+    const [s, c] = await Promise.all([api("/admin/stats"), api("/courses")]);
+    stats = s.stats; list = c.courses;
+  } catch (error) { toast(error.message); return; }
+  let panel = document.getElementById("adminLayer");
+  if (!panel) { panel = document.createElement("div"); panel.id = "adminLayer"; panel.className = "modal-backdrop"; document.body.appendChild(panel); }
+  panel.innerHTML = '<div class="modal admin-modal"><button class="modal-close" id="adminClose">×</button><div class="eyebrow">LEARNIQ CONTROL CENTRE</div><h2>Admin dashboard</h2><p>Manage the learning catalogue and monitor platform activity.</p><div class="admin-stats"><div><b>'+stats.students+'</b><small>Students</small></div><div><b>'+stats.courses+'</b><small>Courses</small></div><div><b>'+stats.enrollments+'</b><small>Enrolments</small></div></div><form id="courseForm" class="admin-form"><h3 id="courseFormTitle">Create a course</h3><input name="title" placeholder="Course title" required maxlength="100"><textarea name="description" placeholder="Short course description" required maxlength="1000"></textarea><div class="admin-fields"><select name="category"><option>Programming</option><option>Data</option><option>Career</option><option>Design</option><option>Cloud</option></select><select name="level"><option>Beginner</option><option>Intermediate</option><option>Advanced</option></select></div><input name="duration" placeholder="Duration e.g. 3 hours"><input name="lessons" placeholder="Lesson titles, separated by commas"><button class="primary-btn" type="submit">Save course →</button><button type="button" class="auth-switch hidden" id="cancelEdit">Cancel editing</button></form><h3 class="admin-list-title">Course catalogue</h3><div class="admin-course-list">'+list.map(c=>'<div class="admin-course-row"><span>'+escapeHtml(c.title)+'</span><button data-edit="'+c._id+'">Edit</button><button data-delete="'+c._id+'">Delete</button></div>').join("")+'</div></div>';
+  panel.classList.remove("hidden");
+  $("#adminClose").onclick = () => panel.classList.add("hidden");
+  let editingId = null;
+  $("#courseForm").onsubmit = async e => {
+    e.preventDefault(); const fd = new FormData(e.currentTarget);
+    const data = Object.fromEntries(fd.entries());
+    data.lessons = String(data.lessons || "").split(",").map((title, order) => ({ title: title.trim(), order })).filter(x => x.title);
+    try {
+      await api("/courses" + (editingId ? "/" + editingId : ""), { method: editingId ? "PATCH" : "POST", body: JSON.stringify(data) });
+      toast(editingId ? "Course updated." : "Course created."); await refreshCloudData(); showAdmin();
+    } catch (error) { toast(error.message); }
+  };
+  $("#cancelEdit").onclick = () => { editingId = null; $("#courseForm").reset(); $("#courseFormTitle").textContent = "Create a course"; $("#cancelEdit").classList.add("hidden"); };
+  panel.querySelectorAll("[data-delete]").forEach(btn => btn.onclick = async () => {
+    if (!confirm("Delete this course? Existing enrolment records will remain.")) return;
+    try { await api("/courses/" + btn.dataset.delete, { method: "DELETE" }); toast("Course deleted."); await refreshCloudData(); showAdmin(); }
+    catch (error) { toast(error.message); }
+  });
+  panel.querySelectorAll("[data-edit]").forEach(btn => btn.onclick = () => {
+    const c = list.find(x => x._id === btn.dataset.edit); if (!c) return;
+    editingId = c._id; const f = $("#courseForm");
+    f.elements.title.value = c.title; f.elements.description.value = c.description;
+    f.elements.category.value = c.category; f.elements.level.value = c.level;
+    f.elements.duration.value = c.duration || ""; f.elements.lessons.value = c.lessons.map(x => x.title).join(", ");
+    $("#courseFormTitle").textContent = "Edit course"; $("#cancelEdit").classList.remove("hidden");
+    f.scrollIntoView({ behavior: "smooth", block: "center" });
+  });
+}
+function escapeHtml(value) { return String(value).replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch])); }
+addAccountUI();
+$("#courseGrid").addEventListener("click", event => {
+  const button = event.target.closest("[data-open]");
+  if (button) syncEnrollment(button.dataset.open);
+});
+$("#completeLesson").addEventListener("click", async () => {
+  if (!getToken() || !selectedCloudCourse) return;
+  const course = courses.find(c => c.id === selectedCloudCourse);
+  const lesson = course?.cloudLessons?.[0];
+  if (!lesson) return;
+  try { await api("/progress/complete", { method: "POST", body: JSON.stringify({ courseId: selectedCloudCourse, lessonId: lesson._id }) }); await refreshCloudData(); }
+  catch (error) { toast(error.message); }
+});
+const originalOpenCourse = openCourse;
+openCourse = function(id) { selectedCloudCourse = id; originalOpenCourse(id); };
+const originalSignOutButton = $("#accountButton");
+addEventListener("storage", event => { if (event.key === "learniq-token") location.reload(); });
+(async () => {
+  try {
+    const result = await api("/courses");
+    if (result.courses.length) {
+      const tones = ["peach", "violet", "blue", "mint", "yellow", "pink"];
+      courses.splice(0, courses.length, ...result.courses.map((c, i) => ({
+        id: c._id, title: c.title, category: c.category, level: c.level,
+        lessons: c.lessons.length, time: c.duration, icon: c.icon || "✦",
+        tone: tones[i % tones.length], description: c.description,
+        lesson: c.lessons[0]?.title || "Course introduction", cloudLessons: c.lessons
+      })));
+      render();
+    }
+  } catch (_) { /* API unavailable: retain the local sample catalogue. */ }
+  if (getToken()) await refreshCloudData();
+})();
