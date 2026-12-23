@@ -13,8 +13,13 @@ function persist(){localStorage.setItem("learniq-state",JSON.stringify(state));r
 function toast(msg){const el=$("#toast");el.textContent=msg;el.classList.add("show");setTimeout(()=>el.classList.remove("show"),2300)}
 function render(){
 $("#exploredCount").textContent=String(courses.length).padStart(2,"0");
-$("#completedCount").textContent=String(state.completed.length).padStart(2,"0");
-const java=courses.find(c=>c.id==="java"),pct=Math.min(100,Math.round(state.completed.filter(x=>x.startsWith("java-")).length/java.lessons*100));
+const cloudData=window.__learniqCloudEnrollments||[];
+const completedTotal=cloudData.length?cloudData.reduce((sum,item)=>sum+(item.completedLessons?.length||0),0):state.completed.length;
+$("#completedCount").textContent=String(completedTotal).padStart(2,"0");
+const java=courses.find(c=>c.title.toLowerCase().includes("java"))||courses[0];
+const javaEnrollment=java&&cloudData.find(item=>String(item.course?._id||item.course)===String(java.id));
+const javaDone=javaEnrollment?javaEnrollment.completedLessons.length:state.completed.filter(x=>x.startsWith("java-")).length;
+const pct=java?Math.min(100,Math.round(javaDone/Math.max(1,java.lessons)*100)):0;
 $("#javaProgressText").textContent=pct+"% completed";$("#javaProgressBar").style.width=pct+"%";
 $("#continueBtn").innerHTML=(pct===0?"Start learning":"Continue learning")+' <span>→</span>';
 const q=$("#searchInput").value.toLowerCase(),level=$("#levelFilter").value;
@@ -27,7 +32,7 @@ function closeModal(){$("#lessonModal").classList.add("hidden")}
 $("#courseGrid").addEventListener("click",e=>{const save=e.target.closest("[data-save]"),open=e.target.closest("[data-open]");if(save){const id=save.dataset.save;state.saved=state.saved.includes(id)?state.saved.filter(x=>x!==id):[...state.saved,id];persist();toast(state.saved.includes(id)?"Added to My learning":"Removed from My learning")}if(open)openCourse(open.dataset.open)});
 $("#searchInput").addEventListener("input",render);$("#levelFilter").addEventListener("change",render);
 document.querySelectorAll(".filter-chip").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".filter-chip").forEach(x=>x.classList.remove("selected"));b.classList.add("selected");activeCategory=b.dataset.category;render()}));
-$("#continueBtn").addEventListener("click",()=>openCourse("java"));$("#modalClose").addEventListener("click",closeModal);$("#lessonModal").addEventListener("click",e=>{if(e.target.id==="lessonModal")closeModal()});
+$("#continueBtn").addEventListener("click",()=>{const course=courses.find(c=>c.title.toLowerCase().includes("java"))||courses[0];if(course)openCourse(course.id)});$("#modalClose").addEventListener("click",closeModal);$("#lessonModal").addEventListener("click",e=>{if(e.target.id==="lessonModal")closeModal()});
 $("#completeLesson").addEventListener("click",()=>{const key=activeCourse+"-1";if(!state.completed.includes(key))state.completed.push(key);persist();closeModal();toast("Lesson completed — great work! ✨")});
 document.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>{$("#coursesSection").scrollIntoView({behavior:"smooth"});$("#searchInput").focus()}));
 document.querySelectorAll(".nav-item").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".nav-item").forEach(x=>x.classList.remove("active"));b.classList.add("active");const view=b.dataset.view;if(view==="saved"){activeCategory="All";$("#searchInput").value="";$("#levelFilter").value="all";$("#courseHeading").textContent="Your saved learning";document.querySelectorAll(".filter-chip").forEach(x=>x.classList.toggle("selected",x.dataset.category==="All"));const old=window.__savedOnly;window.__savedOnly=true;render();$("#courseGrid").querySelectorAll(".course-card").forEach((card,i)=>{if(!state.saved.includes(courses.filter(c=>(courses.indexOf(c)>=0))[i]?.id)){} });$("#courseGrid").innerHTML=courses.filter(c=>state.saved.includes(c.id)).map(c=>'<article class="course-card"><div class="course-icon '+c.tone+'">'+escapeHtml(c.icon)+'</div><div class="course-category">'+escapeHtml(c.category.toUpperCase())+'</div><h3>'+escapeHtml(c.title)+'</h3><p>'+escapeHtml(c.description)+'</p><button class="primary-btn" data-open="'+c.id+'">Continue <span>→</span></button></article>').join("");$("#emptyState").classList.toggle("hidden",state.saved.length>0);$("#courseGrid").scrollIntoView({behavior:"smooth"})}else{$("#courseHeading").textContent="Explore learning paths";render();if(view==="courses")$("#coursesSection").scrollIntoView({behavior:"smooth"});else window.scrollTo({top:0,behavior:"smooth"})}$("#crumb").textContent=b.textContent.trim();$("#pageTitle").innerHTML=view==="courses"?'Find your next <em>skill.</em>':'Learn something <em>great</em> today.'}));
@@ -102,7 +107,7 @@ async function submitAuth(event) {
   finally { $("#authSubmit").disabled = false; }
 }
 function signOut() {
-  sessionStorage.removeItem("learniq-token"); account = null; cloudEnrollments = [];
+  sessionStorage.removeItem("learniq-token"); account = null; cloudEnrollments = []; window.__learniqCloudEnrollments = [];
   $("#accountButton").textContent = "Sign in";
   const adminNav = document.querySelector('[data-view="admin"]'); if (adminNav) adminNav.remove();
   state.completed = []; persist(); toast("You have signed out.");
