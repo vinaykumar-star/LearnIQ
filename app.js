@@ -398,7 +398,7 @@ $("#instructorCourses").addEventListener("click",async event=>{
   if(edit){
     const course=(window.__instructorCourses||[]).find(x=>x._id===edit.dataset.instructorEdit);if(!course)return;
     const form=$("#instructorCourseForm");form.elements.courseId.value=course._id;form.elements.title.value=course.title;form.elements.description.value=course.description;
-    form.elements.category.value=course.category;form.elements.level.value=course.level;form.elements.duration.value=course.duration||"";
+    form.elements.category.value=course.category;form.elements.level.value=course.level;form.elements.duration.value=course.duration||"";form.elements.language.value=course.language||"English";form.elements.outcomes.value=(course.outcomes||[]).join("\n");form.elements.prerequisites.value=(course.prerequisites||[]).join("\n");
     form.elements.lessons.value=JSON.stringify(course.lessons,null,2);$("#instructorFormHeading").textContent="Edit course";
     $("#cancelInstructorEdit").classList.remove("hidden");form.scrollIntoView({behavior:"smooth",block:"center"});
   }
