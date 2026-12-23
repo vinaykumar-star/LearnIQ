@@ -54,8 +54,55 @@ function renderLearningWorkspace(card,lessons,index){
     : '<div class="lesson-unavailable"><b>Lesson material is not published yet.</b><p>This course currently contains a lesson outline for this section, but no teaching content. We will not mark an empty outline as a completed lesson.</p></div>';
   const video=lesson?.contentType==="video"&&lesson.videoUrl?'<div class="lesson-video"><iframe src="'+escapeHtml(lesson.videoUrl)+'" title="'+escapeHtml(lesson.title)+'" loading="lazy" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>':"";
   const resources=(lesson?.resources||[]).filter(x=>x.url).map(x=>'<a class="lesson-resource" href="'+escapeHtml(x.url)+'" target="_blank" rel="noopener noreferrer">↗ '+escapeHtml(x.label||"Open resource")+'</a>').join("");
-  $("#courseLearningContent").innerHTML='<div class="eyebrow">LEARNIQ COURSE PLAYER</div><h2 class="learning-title">'+escapeHtml(card.title)+'</h2><p class="learning-description">'+escapeHtml(card.description)+'</p><div class="learning-layout"><aside class="learning-sidebar"><b>COURSE CONTENT</b><small>'+lessons.length+' lessons · '+escapeHtml(card.level)+'</small>'+lessons.map((item,i)=>'<button class="learning-lesson '+(i===index?"active":"")+'" data-lesson-index="'+i+'"><span class="lesson-number">'+String(i+1).padStart(2,"0")+'</span><span>'+escapeHtml(item.title)+'</span><i>'+(completed.some(id=>String(id)===String(item._id))?"✓":"")+'</i></button>').join("")+'</aside><article class="learning-main">'+(lesson?'<div class="lesson-meta">'+escapeHtml(lesson.contentType||"article").toUpperCase()+' · '+Number(lesson.estimatedMinutes||10)+' MIN</div><h3>'+escapeHtml(lesson.title)+'</h3><p class="lesson-intro">'+escapeHtml(lesson.description||"Work through this lesson, then use the key ideas in the practice tasks.")+'</p>'+video+contentHtml+resources+'<div class="lesson-footer"><span>'+(isDone?"✓ Completed":"Take your time and learn at your pace")+'</span><button class="primary-btn" id="completeLesson" '+(!lessonContent||isDone?"disabled":"")+'>'+(isDone?"Completed ✓":"Mark lesson complete →")+'</button></div>':'<p>No lessons have been added to this course yet.</p>')+'</article></div>';
+  $("#courseLearningContent").innerHTML='<div class="eyebrow">LEARNIQ COURSE PLAYER</div><h2 class="learning-title">'+escapeHtml(card.title)+'</h2><p class="learning-description">'+escapeHtml(card.description)+'</p><div class="learning-layout"><aside class="learning-sidebar"><b>COURSE CONTENT</b><small>'+lessons.length+' lessons · '+escapeHtml(card.level)+'</small>'+lessons.map((item,i)=>'<button class="learning-lesson '+(i===index?"active":"")+'" data-lesson-index="'+i+'"><span class="lesson-number">'+String(i+1).padStart(2,"0")+'</span><span>'+escapeHtml(item.title)+'</span><i>'+(completed.some(id=>String(id)===String(item._id))?"✓":"")+'</i></button>').join("")+'</aside><article class="learning-main">'+(lesson?'<div class="lesson-meta">'+escapeHtml(lesson.contentType||"article").toUpperCase()+' · '+Number(lesson.estimatedMinutes||10)+' MIN</div><h3>'+escapeHtml(lesson.title)+'</h3><p class="lesson-intro">'+escapeHtml(lesson.description||"Work through this lesson, then use the key ideas in the practice tasks.")+'</p>'+video+contentHtml+resources+'<div class="lesson-footer"><span>'+(isDone?"✓ Completed":"Take your time and learn at your pace")+'</span><button class="primary-btn" id="completeLesson" '+(!lessonContent||isDone?"disabled":"")+'>'+(isDone?"Completed ✓":"Mark lesson complete →")+'</button></div>':'<p>No lessons have been added to this course yet.</p>')+'</article></div>';  $("#courseLearningContent").insertAdjacentHTML("beforeend", '<section class="course-quiz-panel"><div><b>Knowledge check</b><p>Test what you have learned and review explanations after submission.</p></div><button class="primary-btn" id="browseCourseQuizzes">View course quizzes →</button><div id="courseQuizArea" aria-live="polite"></div></section>');
 }
+
+
+async function browseCourseQuizzes(){
+  const area=$("#courseQuizArea");
+  if(!getToken()){showAuth();toast("Sign in to take quizzes and save attempts.");return;}
+  area.innerHTML='<p class="quiz-loading">Loading assessments…</p>';
+  try{
+    const data=await api("/quizzes/course/"+activeCourse);
+    if(!data.quizzes.length){area.innerHTML='<p class="quiz-empty">No assessments have been published for this course yet.</p>';return;}
+    const cards=await Promise.all(data.quizzes.map(async quiz=>{
+      let latest="";
+      try{const history=await api("/quizzes/"+quiz._id+"/attempts");if(history.attempts.length){const a=history.attempts[0];latest='<small class="quiz-history">Latest: '+a.score+'% · '+(a.passed?"Passed":"Not passed")+'</small>';}}catch(_){}
+      return '<article class="quiz-card"><div><b>'+escapeHtml(quiz.title)+'</b><p>'+escapeHtml(quiz.description||"Course assessment")+'</p><small>'+quiz.questionCount+' questions · Pass mark '+quiz.passMark+'%</small>'+latest+'</div><button class="primary-btn" data-start-quiz="'+quiz._id+'">Start quiz →</button></article>';
+    }));
+    area.innerHTML=cards.join("");
+  }catch(error){area.innerHTML='<p class="quiz-empty">'+escapeHtml(error.message)+'</p>';if(/sign in|session/i.test(error.message))showAuth();}
+}
+async function startCourseQuiz(quizId){
+  const area=$("#courseQuizArea");
+  area.innerHTML='<p class="quiz-loading">Preparing your quiz…</p>';
+  try{
+    const {quiz}=await api("/quizzes/"+quizId);
+    area.innerHTML='<form id="courseQuizForm" data-quiz-id="'+quiz._id+'"><div class="quiz-form-heading"><b>'+escapeHtml(quiz.title)+'</b><span>'+quiz.questions.length+' questions · Pass '+quiz.passMark+'%</span></div>'+quiz.questions.map((q,i)=>'<fieldset class="quiz-question"><legend>'+(i+1)+'. '+escapeHtml(q.prompt)+'</legend>'+q.options.map((option,index)=>'<label class="quiz-option"><input type="radio" name="'+q._id+'" value="'+index+'"><span>'+escapeHtml(option)+'</span></label>').join("")+'</fieldset>').join("")+'<button class="primary-btn" type="submit">Submit answers →</button><button class="auth-switch" type="button" id="backToQuizList">Back to assessments</button></form>';
+  }catch(error){area.innerHTML='<p class="quiz-empty">'+escapeHtml(error.message)+'</p>';}
+}
+async function submitCourseQuiz(form){
+  const quizId=form.dataset.quizId;
+  const answers=[];
+  for(const [questionId,value] of new FormData(form).entries())answers.push({questionId,selectedAnswer:Number(value)});
+  const submit=form.querySelector('[type="submit"]');submit.disabled=true;submit.textContent="Evaluating…";
+  try{
+    const {result}=await api("/quizzes/"+quizId+"/submit",{method:"POST",body:JSON.stringify({answers})});
+    const {quiz}=await api("/quizzes/"+quizId);
+    const explanationMap=new Map(result.explanations.map(x=>[String(x.questionId),x]));
+    $("#courseQuizArea").innerHTML='<div class="quiz-result '+(result.passed?"passed":"not-passed")+'"><strong>'+result.score+'%</strong><b>'+(result.passed?"Assessment passed":"Keep practising")+'</b><span>'+result.correctCount+' of '+result.totalQuestions+' correct · Pass mark '+result.passMark+'%</span></div>'+quiz.questions.map((q,i)=>{const ex=explanationMap.get(String(q._id));const chosen=answers.find(a=>a.questionId===String(q._id));const correct=chosen&&chosen.selectedAnswer===ex.correctAnswer;return '<article class="quiz-review"><b>'+(i+1)+'. '+escapeHtml(q.prompt)+'</b><p class="'+(correct?"answer-correct":"answer-incorrect")+'">'+(correct?"Correct":"Review this answer")+' · Correct answer: '+escapeHtml(q.options[ex.correctAnswer])+'</p><small>'+escapeHtml(ex.explanation||"Review the lesson content and try again.")+'</small></article>';}).join("")+'<button class="primary-btn" id="retryCourseQuiz" data-start-quiz="'+quizId+'">Try again →</button><button class="auth-switch" id="backToQuizList">Back to assessments</button>';
+  }catch(error){toast(error.message);submit.disabled=false;submit.textContent="Submit answers →";}
+}
+
+
+$("#courseLearningContent").addEventListener("click",event=>{
+  if(event.target.closest("#browseCourseQuizzes"))browseCourseQuizzes();
+  const start=event.target.closest("[data-start-quiz]");if(start)startCourseQuiz(start.dataset.startQuiz);
+  if(event.target.closest("#backToQuizList"))browseCourseQuizzes();
+});
+$("#courseLearningContent").addEventListener("submit",event=>{
+  if(event.target.id==="courseQuizForm"){event.preventDefault();submitCourseQuiz(event.target);}
+});
 
 function closeModal(){$("#lessonModal").classList.add("hidden")}
 $("#courseGrid").addEventListener("click",e=>{const save=e.target.closest("[data-save]"),open=e.target.closest("[data-open]");if(save){const id=save.dataset.save;state.saved=state.saved.includes(id)?state.saved.filter(x=>x!==id):[...state.saved,id];persist();toast(state.saved.includes(id)?"Added to My learning":"Removed from My learning")}if(open)openCourse(open.dataset.open)});
