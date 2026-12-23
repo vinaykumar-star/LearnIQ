@@ -2,6 +2,7 @@ require("dotenv").config();
 const connectDB = require("./config/db");
 const User = require("./models/User");
 const Course = require("./models/Course");
+const Quiz = require("./models/Quiz");
 const samples = [
   { title:"Java Programming Foundations", category:"Programming", level:"Beginner", duration:"2.5 hours", icon:"☕", description:"Learn variables, loops, methods and object-oriented programming.", lessons:[
     { title:"What is Java and how a program runs", order:0, description:"Understand Java, the JDK, compiler and JVM.", estimatedMinutes:12, content:"Java is a general-purpose, object-oriented programming language. It is commonly used for backend systems, Android applications, enterprise software and learning programming fundamentals.\\n\\nA Java source file contains human-readable code and usually ends with .java. The Java compiler (javac) translates that source into bytecode stored in a .class file. The Java Virtual Machine (JVM) executes the bytecode. This separation helps Java programs run on different operating systems when a compatible JVM is available.\\n\\nThe JDK (Java Development Kit) includes tools needed to develop Java programs, including the compiler. The JRE provides the runtime components, while the JVM is the engine that executes bytecode.\\n\\nExample workflow: write Hello.java → compile with javac Hello.java → run with java Hello. The main method is the standard entry point for a simple Java application." },
@@ -25,5 +26,24 @@ const samples = [
     console.log("Admin account ensured:",email);
   } else console.log("Admin seed skipped: ADMIN_EMAIL / ADMIN_PASSWORD not configured.");
   for(const item of samples) { if(item.title==="Java Programming Foundations") await Course.updateOne({title:item.title},{$set:item},{upsert:true}); else await Course.updateOne({title:item.title},{$setOnInsert:item},{upsert:true}); }
-  console.log("Sample courses ensured."); process.exit(0);
+  const java = await Course.findOne({ title: "Java Programming Foundations" });
+  if (java) {
+    await Quiz.updateOne(
+      { course: java._id, title: "Java Foundations Checkpoint" },
+      { $set: {
+        course: java._id, title: "Java Foundations Checkpoint",
+        description: "Check your understanding of Java execution, variables, decisions and loops.",
+        type: "module", passMark: 60, published: true,
+        questions: [
+          { prompt: "Which component executes Java bytecode?", options: ["JDK", "JVM", "Text editor", "HTML"], correctAnswer: 1, explanation: "The Java Virtual Machine executes compiled Java bytecode." },
+          { prompt: "Which command compiles Hello.java?", options: ["java Hello.java", "javac Hello.java", "compile Hello", "run javac"], correctAnswer: 1, explanation: "javac is the Java compiler and creates bytecode class files." },
+          { prompt: "Which type is suitable for a whole number such as 42?", options: ["boolean", "char", "int", "double"], correctAnswer: 2, explanation: "int stores whole-number values within its range." },
+          { prompt: "Which operator checks whether two primitive values are equal?", options: ["=", "==", "!=", "&&"], correctAnswer: 1, explanation: "A double equals sign compares values; a single equals sign assigns." },
+          { prompt: "How many times does for (int i = 1; i <= 3; i++) run its body?", options: ["2", "3", "4", "Forever"], correctAnswer: 1, explanation: "The body runs for i values 1, 2 and 3, then the condition becomes false." }
+        ]
+      } },
+      { upsert: true, runValidators: true }
+    );
+  }
+  console.log("Sample courses and Java checkpoint quiz ensured."); process.exit(0);
 }catch(err){console.error(err);process.exit(1);}})();
