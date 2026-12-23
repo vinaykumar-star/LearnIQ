@@ -29,8 +29,19 @@ router.patch("/courses/:id", async (req,res,next) => {
     const allowed=["title","description","category","level","duration","lessons","published"];
     const updates=Object.fromEntries(Object.entries(req.body).filter(([key])=>allowed.includes(key)));
     if(!Object.keys(updates).length) return res.status(400).json({message:"No supported course fields were supplied."});
-    const course=await Course.findOneAndUpdate({_id:req.params.id,...(req.user.role==="admin"?{}:{createdBy:req.user._id})},updates,{new:true,runValidators:true});
-    if(!course)return res.status(404).json({message:"Course not found or you do not own it."});
+    const existing=await Course.findOne({_id:req.params.id,...(req.user.role==="admin"?{}:{createdBy:req.user._id})});
+    if(!existing)return res.status(404).json({message:"Course not found or you do not own it."});
+    if(updates.published===true){
+      const lessons=updates.lessons||existing.lessons;
+      const ready=lessons.length>0&&lessons.every(lesson=>{
+        if(lesson.contentType==="video")return Boolean(String(lesson.videoUrl||"").trim()||String(lesson.content||"").trim());
+        if(lesson.contentType==="resource")return Boolean(String(lesson.content||"").trim()||(lesson.resources||[]).some(item=>String(item.url||"").trim()));
+        return Boolean(String(lesson.content||"").trim());
+      });
+      if(!ready)return res.status(400).json({message:"Add real lesson content, a video URL, or learning resources to every lesson before publishing."});
+    }
+    Object.assign(existing,updates);
+    const course=await existing.save();
     res.json({course});
   } catch(err){next(err);}
 });
