@@ -109,3 +109,25 @@
 .course-pagination button{border:1px solid var(--line);background:#fff;color:#6954ce;border-radius:8px;padding:9px 13px;font-size:10px;font-weight:700}
 .course-pagination button:disabled{opacity:.4;cursor:not-allowed}
 .course-pagination span{font-size:10px;color:#8c899b}
+
+.instructor-profile-form{display:grid;gap:10px;margin:14px 0 20px;padding:16px;background:#fff;border:1px solid var(--line);border-radius:12px}
+.instructor-profile-form h3{font:600 14px 'Space Grotesk';margin:0 0 3px;color:#39354e}
+.instructor-profile-form label{display:grid;gap:6px;font-size:10px;font-weight:700;color:#69657b}
+.instructor-profile-form input,.instructor-profile-form textarea{width:100%;padding:10px;border:1px solid #e8e6ef;border-radius:7px;font:11px 'DM Sans';color:#403c55}
+.instructor-profile-form textarea{min-height:75px;resize:vertical}
+.market-instructor-link{border:0;background:transparent;padding:0;cursor:pointer;text-align:left}
+.market-instructor-link:hover{color:#6954ce;text-decoration:underline}
+.public-instructor-heading{display:flex;align-items:center;gap:15px;margin:18px 0}
+.public-instructor-heading h2{font:600 24px 'Space Grotesk';color:#302b4b;margin:0}
+.public-instructor-heading p{font-size:11px;color:#89869a;margin:5px 0}
+.instructor-avatar,.instructor-avatar-placeholder{width:64px;height:64px;flex:none;object-fit:cover;border-radius:50%;background:#eeeaff}
+.instructor-avatar-placeholder{display:grid;place-items:center;color:#715bd5;font-size:25px}
+.public-instructor-bio{font-size:12px;line-height:1.8;color:#68657a;white-space:pre-wrap}
+.instructor-expertise{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0 22px}
+.instructor-expertise span{padding:6px 10px;border-radius:20px;background:#f1efff;color:#6854c8;font-size:9px}
+.profile-course-list{display:grid;gap:9px;margin-top:10px}
+.profile-course-list article{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;border:1px solid var(--line);border-radius:9px}
+.profile-course-list b,.profile-course-list small{display:block}
+.profile-course-list b{font-size:11px;color:#39354e}
+.profile-course-list small{font-size:9px;color:#9390a2;margin-top:5px}
+.profile-course-list button{border:0;background:#f1efff;color:#6954ce;border-radius:7px;padding:8px 10px;font-size:9px;font-weight:700;white-space:nowrap}
