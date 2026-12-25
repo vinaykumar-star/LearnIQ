@@ -227,7 +227,7 @@ function showPage(view){
  const map={overview:"overviewView",dashboard:"dashboardView",courses:"catalogueView",saved:"catalogueView",instructor:"instructorView",profile:"profileView"};
  const activeId=map[view];
  ["overviewView","dashboardView","catalogueView","instructorView","profileView"].forEach(id=>{const el=document.getElementById(id);if(el)el.classList.toggle("hidden",id!==activeId);});
- document.querySelectorAll(".top-nav .nav-item").forEach(item=>item.classList.toggle("active",item.dataset.view===view));
+ document.querySelectorAll(".side-nav .nav-item").forEach(item=>item.classList.toggle("active",item.dataset.view===view));
  const labels={overview:"Overview",courses:"Explore courses",saved:"My learning",dashboard:"Student dashboard",instructor:"Instructor studio",profile:"Profile settings"};
  $("#crumb").textContent=labels[view]||"Overview";
  if(view==="courses"||view==="saved"){ $("#courseHeading").textContent=view==="saved"?"Your saved courses":"Explore learning paths"; loadMarketplace(1); }
@@ -236,7 +236,7 @@ function showPage(view){
  window.scrollTo({top:0,behavior:"smooth"});
 }
 mountLearningViews();
-document.querySelector(".top-nav").addEventListener("click",event=>{const button=event.target.closest(".nav-item");if(button)showPage(button.dataset.view);});
+document.querySelector(".side-nav").addEventListener("click",event=>{const button=event.target.closest(".nav-item");if(button)showPage(button.dataset.view);});
 
 $("#courseGrid").addEventListener("click",e=>{const b=e.target.closest("[data-open]");if(b)openCourse(b.dataset.open)});
 $("#menuBtn").addEventListener("click",()=>$("#sidebar").classList.toggle("open"));
@@ -405,12 +405,12 @@ async function refreshCloudData() {
     $("#completedCount").textContent = String(done).padStart(2, "0");
     render();
     if (["instructor","admin"].includes(account.role) && !document.querySelector('[data-view="instructor"]')) {
-      const nav = document.querySelector(".top-nav");
+      const nav = document.querySelector(".side-nav");
       const studio = document.createElement("button"); studio.className = "nav-item"; studio.dataset.view = "instructor";
       studio.innerHTML = "<span>✎</span> Instructor studio"; nav.appendChild(studio);
     }
     if (account.role === "admin" && !document.querySelector('[data-view="admin"]')) {
-      const nav = document.querySelector(".top-nav");
+      const nav = document.querySelector(".side-nav");
       const admin = document.createElement("button"); admin.className = "nav-item"; admin.dataset.view = "admin";
       admin.innerHTML = "<span>⚙</span> Admin dashboard"; nav.appendChild(admin);
     }
@@ -632,7 +632,7 @@ document.querySelectorAll("[data-hero-category]").forEach(button => button.addEv
 
 // Glass navigation: the highlight glides between destinations and the dock can be dragged horizontally.
 (function setupGlassNavigation(){
-  const nav=document.querySelector(".top-nav");
+  const nav=document.querySelector(".side-nav");
   if(!nav)return;
   let activePointer=null,startX=0,lastX=0,moved=false;
   const items=()=>Array.from(nav.querySelectorAll(".nav-item"));

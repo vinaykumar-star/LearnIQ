@@ -1,5 +1,5 @@
 (() => {
-  const nav = document.querySelector(".top-nav");
+  const nav = document.querySelector(".side-nav");
   const content = document.querySelector(".content");
   if (!nav || !content) return;
 
