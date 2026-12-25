@@ -2,6 +2,10 @@ const router = require("express").Router();
 const User = require("../models/User");
 const { protect } = require("../middleware/auth");
 const signToken = require("../utils/token");
+const {setSessionCookie,clearSessionCookie}=require("../utils/cookies");
+const {issue}=require("../middleware/csrf");
+router.get("/csrf",(req,res)=>res.json({csrfToken:issue(req,res)}));
+router.post("/logout",(req,res)=>{clearSessionCookie(res);res.json({message:"Signed out."})});
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 router.post("/register", async (req, res, next) => {
   try {
@@ -13,7 +17,8 @@ router.post("/register", async (req, res, next) => {
     if (password.length < 8 || password.length > 72) return res.status(400).json({ message: "Password must be 8–72 characters." });
     if (await User.exists({ email })) return res.status(409).json({ message: "An account with this email already exists." });
     const user = await User.create({ name, email, password });
-    res.status(201).json({ token: signToken(user), user: { id: user._id, name: user.name, email: user.email, role: user.role } });
+    setSessionCookie(res,signToken(user));
+    res.status(201).json({ user: { id: user._id, name: user.name, email: user.email, role: user.role } });
   } catch (err) { next(err); }
 });
 router.post("/login", async (req, res, next) => {
@@ -22,7 +27,8 @@ router.post("/login", async (req, res, next) => {
     const password = String(req.body.password || "");
     const user = await User.findOne({ email }).select("+password");
     if (!user || !(await user.comparePassword(password))) return res.status(401).json({ message: "Email or password is incorrect." });
-    res.json({ token: signToken(user), user: { id: user._id, name: user.name, email: user.email, role: user.role } });
+    setSessionCookie(res,signToken(user));
+    res.json({ user: { id: user._id, name: user.name, email: user.email, role: user.role } });
   } catch (err) { next(err); }
 });
 router.get("/me", protect, (req, res) => {
