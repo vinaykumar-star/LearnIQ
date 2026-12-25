@@ -503,7 +503,6 @@ async function submitAuth(event) {
 function signOut() {
   sessionStorage.removeItem("learniq-token"); account = null; cloudEnrollments = []; window.__learniqCloudEnrollments = []; window.__learniqWishlist = [];
   paintAccountAvatars();$("#sidebarAccountName").textContent="Guest learner";$("#sidebarAccountRole").textContent="Learning account";paintRewards(0);
-  $("#profileAvatar").textContent="👤";$("#sidebarAvatar").textContent="👤";$("#sidebarAccountName").textContent="Guest learner";$("#sidebarAccountRole").textContent="Learning account";
   const adminNav = document.querySelector('[data-view="admin"]'); if (adminNav) adminNav.remove();
   const instructorNav=document.querySelector('[data-view="instructor"]');if(instructorNav)instructorNav.remove();
   state.completed = []; persist(); toast("You have signed out.");
@@ -532,8 +531,7 @@ async function refreshCloudData() {
     }
   } catch (error) {
     sessionStorage.removeItem("learniq-token"); account = null;
-    $("#accountButton").textContent = "Sign in";
-    $("#profileAvatar").textContent="👤";$("#sidebarAvatar").textContent="👤";$("#sidebarAccountName").textContent="Guest learner";$("#sidebarAccountRole").textContent="Learning account";
+    paintAccountAvatars();$("#sidebarAccountName").textContent="Guest learner";$("#sidebarAccountRole").textContent="Learning account";
     const studioNav=document.querySelector('[data-view="instructor"]');if(studioNav)studioNav.remove();const adminNav=document.querySelector('[data-view="admin"]');if(adminNav)adminNav.remove();
     toast("Session expired. Please sign in again.");
   }
