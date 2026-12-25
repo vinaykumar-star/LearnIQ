@@ -7,10 +7,20 @@ const courses=[
 {id:"python",title:"Python for Problem Solving",category:"Programming",level:"Intermediate",lessons:8,time:"3 hours",icon:"🐍",tone:"pink",description:"Practise core Python concepts through small coding challenges.",lesson:"Python variables and data types"}
 ];
 const state=JSON.parse(localStorage.getItem("learniq-state")||'{"completed":[],"saved":[]}');
-let activeCategory="All",activeCourse="java",marketplacePage=1,marketplacePages=1,marketplaceSearchTimer=null;
+let activeCategory="All",activeCourse="java",marketplacePage=1,marketplacePages=1,marketplaceSearchTimer=null,activeView="overview";
 const $=s=>document.querySelector(s);
 function persist(){localStorage.setItem("learniq-state",JSON.stringify(state));render()}
 function toast(msg){const el=$("#toast");el.textContent=msg;el.classList.add("show");setTimeout(()=>el.classList.remove("show"),2300)}
+function courseArt(course){
+ const title=(course.title||"").toLowerCase(),cat=(course.category||"").toLowerCase();
+ const choices=[
+  [/java|programming|code|python|web development/,"https://images.unsplash.com/photo-1515879218367-8466d910aaa4?auto=format&fit=crop&w=900&q=85","#7864e8"],
+  [/data|analytics|sql|database|statistics/,"https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=900&q=85","#159c9a"],
+  [/design|ui|ux|graphic|3d/,"https://images.unsplash.com/photo-1558655146-d09347e92766?auto=format&fit=crop&w=900&q=85","#e27b9a"],
+  [/cloud|devops|network|cyber|security/,"https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=900&q=85","#3988d8"],
+  [/career|leadership|business|communication|finance/,"https://images.unsplash.com/photo-1521737711867-e3b97375f902?auto=format&fit=crop&w=900&q=85","#e3a34d"]
+ ]; const found=choices.find(x=>x[0].test(title))||choices.find(x=>x[0].test(cat))||choices[0];return {image:found[1],tint:found[2]};
+}
 function render(){
 $("#exploredCount").textContent=String(courses.length).padStart(2,"0");
 const cloudData=window.__learniqCloudEnrollments||[];
@@ -29,11 +39,13 @@ else if(sort==="popular")filtered.sort((a,b)=>(b.enrollmentCount||0)-(a.enrollme
 else if(sort==="title")filtered.sort((a,b)=>a.title.localeCompare(b.title));
 else if(sort==="oldest")filtered.reverse();
 const savedIds=window.__learniqWishlist||state.saved;
+if(activeView==="saved")filtered=filtered.filter(course=>savedIds.some(id=>String(id)===String(course.id)));
 $("#courseGrid").innerHTML=filtered.map(course=>{
  const rating=course.rating?.average||0,count=course.rating?.count||0;
  const ratingLabel=count?rating.toFixed(1)+" ★ · "+count+" review"+(count===1?"":"s"):"New · no reviews";
  const saved=savedIds.some(id=>String(id)===String(course.id));
- return '<article class="course-card"><div class="course-top"><div class="course-icon '+escapeHtml(course.tone||"violet")+'">'+escapeHtml(course.icon||"✦")+'</div><button class="bookmark-btn '+(saved?"saved":"")+'" data-save="'+course.id+'" aria-label="'+(saved?"Remove saved course":"Save course")+'">'+(saved?"♥":"♡")+'</button></div><div class="course-category">'+escapeHtml(String(course.category||"").toUpperCase())+'</div><h3>'+escapeHtml(course.title)+'</h3><p>'+escapeHtml(course.description)+'</p><div class="market-rating"><b>'+(count?rating.toFixed(1)+" ★":"☆")+'</b><span>'+escapeHtml(ratingLabel)+'</span></div>'+(course.instructor?.id?'<button class="market-instructor market-instructor-link" data-instructor-profile="'+course.instructor.id+'">By '+escapeHtml(course.instructor.name)+' · View profile</button>':'<div class="market-instructor">By LearnIQ team</div>')+'<div class="course-bottom"><span>'+escapeHtml(course.level)+' · '+course.lessons+' lessons</span><b>'+escapeHtml(course.time||"Self paced")+'</b></div><button class="course-open" data-details="'+course.id+'">View course details ↗</button><button class="course-start-link" data-open="'+course.id+'">Start learning →</button></article>';
+ const art=courseArt(course);
+ return '<article class="course-card course-card-animated"><div class="course-cover" style="--course-tint:'+art.tint+';background-image:linear-gradient(180deg,rgba(13,20,39,.04),rgba(13,20,39,.60)),url(\''+art.image+'\')"><span class="cover-category">'+escapeHtml(String(course.category||"").toUpperCase())+'</span><button class="bookmark-btn '+(saved?"saved":"")+'" data-save="'+course.id+'" aria-label="'+(saved?"Remove saved course":"Save course")+'">'+(saved?"♥":"♡")+'</button><span class="cover-icon">'+escapeHtml(course.icon||"✦")+'</span></div><div class="course-card-body"><div class="course-category">'+escapeHtml(String(course.category||"").toUpperCase())+'</div><h3>'+escapeHtml(course.title)+'</h3><p>'+escapeHtml(course.description)+'</p><div class="market-rating"><b>'+(count?rating.toFixed(1)+" ★":"☆")+'</b><span>'+escapeHtml(ratingLabel)+'</span></div>'+(course.instructor?.id?'<button class="market-instructor market-instructor-link" data-instructor-profile="'+course.instructor.id+'">By '+escapeHtml(course.instructor.name)+' · View profile</button>':'<div class="market-instructor">By LearnIQ team</div>')+'<div class="course-bottom"><span>'+escapeHtml(course.level)+' · '+course.lessons+' lessons</span><b>'+escapeHtml(course.time||"Self paced")+'</b></div><button class="course-open" data-details="'+course.id+'">View course details ↗</button><button class="course-start-link" data-open="'+course.id+'">Start learning →</button></div></article>';
 }).join("");
 $("#emptyState").classList.toggle("hidden",filtered.length>0);
 }
@@ -134,8 +146,37 @@ $("#searchInput").addEventListener("input",()=>{clearTimeout(marketplaceSearchTi
 document.querySelectorAll(".filter-chip").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".filter-chip").forEach(x=>x.classList.remove("selected"));b.classList.add("selected");activeCategory=b.dataset.category;loadMarketplace(1)}));
 $("#continueBtn").addEventListener("click",()=>{const course=courses.find(c=>c.title.toLowerCase().includes("java"))||courses[0];if(course)openCourse(course.id)});$("#modalClose").addEventListener("click",closeModal);$("#lessonModal").addEventListener("click",e=>{if(e.target.id==="lessonModal")closeModal()});
 $("#courseLearningContent").addEventListener("click", async event=>{const lessonButton=event.target.closest("[data-lesson-index]");if(lessonButton){activeLessonIndex=Number(lessonButton.dataset.lessonIndex);const card=courses.find(x=>String(x.id)===String(activeCourse));const lessons=activeCourseDocument?.lessons?.length?activeCourseDocument.lessons:(card?.cloudLessons||[]);renderLearningWorkspace(card,lessons,activeLessonIndex);return;}if(event.target.closest("#completeLesson")){const card=courses.find(x=>String(x.id)===String(activeCourse));const lessons=activeCourseDocument?.lessons?.length?activeCourseDocument.lessons:(card?.cloudLessons||[]);const lesson=lessons[activeLessonIndex];if(!(lesson?.content?.trim()||(lesson?.contentType==="video"&&lesson.videoUrl)||(lesson?.resources||[]).some(item=>item.url)))return;if(getToken()&&lesson._id){try{await api("/progress/complete",{method:"POST",body:JSON.stringify({courseId:activeCourse,lessonId:lesson._id})});await refreshCloudData();}catch(error){toast(error.message);return;}}else{const key=activeCourse+"-"+activeLessonIndex;if(!state.completed.includes(key))state.completed.push(key);persist();}toast("Lesson completed — great work!");renderLearningWorkspace(card,lessons,activeLessonIndex);}});
-document.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>{$("#coursesSection").scrollIntoView({behavior:"smooth"});$("#searchInput").focus()}));
-document.querySelectorAll(".nav-item").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".nav-item").forEach(x=>x.classList.remove("active"));b.classList.add("active");const view=b.dataset.view;if(view==="saved"){activeCategory="All";$("#searchInput").value="";$("#levelFilter").value="all";$("#courseHeading").textContent="Your saved learning";document.querySelectorAll(".filter-chip").forEach(x=>x.classList.toggle("selected",x.dataset.category==="All"));const old=window.__savedOnly;window.__savedOnly=true;render();$("#courseGrid").querySelectorAll(".course-card").forEach((card,i)=>{if(!state.saved.includes(courses.filter(c=>(courses.indexOf(c)>=0))[i]?.id)){} });$("#courseGrid").innerHTML=courses.filter(c=>state.saved.includes(c.id)).map(c=>'<article class="course-card"><div class="course-icon '+c.tone+'">'+escapeHtml(c.icon)+'</div><div class="course-category">'+escapeHtml(c.category.toUpperCase())+'</div><h3>'+escapeHtml(c.title)+'</h3><p>'+escapeHtml(c.description)+'</p><button class="primary-btn" data-open="'+c.id+'">Continue <span>→</span></button></article>').join("");$("#emptyState").classList.toggle("hidden",state.saved.length>0);$("#courseGrid").scrollIntoView({behavior:"smooth"})}else{$("#courseHeading").textContent="Explore learning paths";render();if(view==="courses")$("#coursesSection").scrollIntoView({behavior:"smooth"});else window.scrollTo({top:0,behavior:"smooth"})}$("#crumb").textContent=b.textContent.trim();$("#pageTitle").innerHTML=view==="courses"?'Find your next <em>skill.</em>':'Learn something <em>great</em> today.'}));
+document.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>{showPage("courses");$("#searchInput").focus({preventScroll:true});}));
+function mountLearningViews(){
+ const content=$(".content");
+ const overview=document.createElement("div");overview.id="overviewView";overview.className="page-view";
+ const dashboard=document.createElement("div");dashboard.id="dashboardView";dashboard.className="page-view hidden";
+ const catalogue=document.createElement("div");catalogue.id="catalogueView";catalogue.className="page-view hidden";
+ const instructor=document.createElement("div");instructor.id="instructorView";instructor.className="page-view hidden";
+ const profile=document.createElement("div");profile.id="profileView";profile.className="page-view hidden";
+ [[overview,[".platform-hero",".category-strip",".welcome-row",".stats-grid","#continueSection","footer"]],[dashboard,["#studentDashboard"]],[catalogue,["#coursesSection"]],[instructor,["#instructorDashboard"]]].forEach(([target,selectors])=>selectors.forEach(sel=>{const el=$(sel);if(el)target.appendChild(el);}));
+ content.prepend(overview,dashboard,catalogue,instructor,profile);
+}
+function showPage(view){
+ if(view==="profile"&&!account){showAuth();return;}
+ if(view==="instructor"&&!["instructor","admin"].includes(account?.role)){showAuth();return;}
+ if(view==="admin"){showAdmin();return;}
+ if(view==="profile")renderProfileSettings();
+ activeView=view;
+ const map={overview:"overviewView",dashboard:"dashboardView",courses:"catalogueView",saved:"catalogueView",instructor:"instructorView",profile:"profileView"};
+ const activeId=map[view];
+ ["overviewView","dashboardView","catalogueView","instructorView","profileView"].forEach(id=>{const el=document.getElementById(id);if(el)el.classList.toggle("hidden",id!==activeId);});
+ document.querySelectorAll(".top-nav .nav-item").forEach(item=>item.classList.toggle("active",item.dataset.view===view));
+ const labels={overview:"Overview",courses:"Explore courses",saved:"My learning",dashboard:"Student dashboard",instructor:"Instructor studio",profile:"Profile settings"};
+ $("#crumb").textContent=labels[view]||"Overview";
+ if(view==="courses"||view==="saved"){ $("#courseHeading").textContent=view==="saved"?"Your saved courses":"Explore learning paths"; loadMarketplace(1); }
+ if(view==="dashboard")renderStudentDashboard();
+ if(view==="instructor")loadInstructorStudio();
+ window.scrollTo({top:0,behavior:"smooth"});
+}
+mountLearningViews();
+document.querySelector(".top-nav").addEventListener("click",event=>{const button=event.target.closest(".nav-item");if(button)showPage(button.dataset.view);});
+
 $("#courseGrid").addEventListener("click",e=>{const b=e.target.closest("[data-open]");if(b)openCourse(b.dataset.open)});
 $("#menuBtn").addEventListener("click",()=>$("#sidebar").classList.toggle("open"));
 $("#today").textContent=new Intl.DateTimeFormat("en-IN",{weekday:"short",day:"numeric",month:"short"}).format(new Date());
@@ -205,13 +246,24 @@ async function loadMarketplace(page=1){
  }catch(_){render();/* Keep the local browse catalogue if the API is unavailable. */}
 }
 
+async function renderProfileSettings(){
+ const host=$("#profileView");
+ if(!account){host.innerHTML='<div class="profile-empty"><h2>Your learning profile</h2><p>Sign in to manage your profile and education details.</p><button class="primary-btn" id="profileSignIn">Sign in →</button></div>';$("#profileSignIn").onclick=showAuth;return;}
+ host.innerHTML='<div class="profile-page-head"><span class="eyebrow">YOUR LEARNIQ ACCOUNT</span><h1>Profile & settings</h1><p>Keep your personal and education details up to date. Your email address cannot be changed here.</p></div><form id="learnerProfileForm" class="learner-profile-form"><section class="profile-panel"><div class="profile-panel-heading"><span class="profile-avatar profile-avatar-large">'+escapeHtml((account.name||"L").charAt(0).toUpperCase())+'</span><div><h2>Personal information</h2><p>How your learning account identifies you.</p></div></div><div class="profile-fields"><label>Full name<input name="name" required minlength="2" maxlength="60"></label><label>Email address<input name="email" type="email" readonly></label><label>Phone number<input name="phone" type="tel" maxlength="25" placeholder="Optional"></label><label>Location<input name="location" maxlength="100" placeholder="City, country"></label><label class="profile-wide">Profile photo URL<input name="avatarUrl" type="url" maxlength="1000" placeholder="https://..."></label><label class="profile-wide">About me<textarea name="bio" maxlength="800" placeholder="Tell us a little about yourself"></textarea></label></div></section><section class="profile-panel"><div class="profile-panel-heading"><span class="profile-panel-icon">🎓</span><div><h2>Education details</h2><p>Help us recommend learning paths that match your background.</p></div></div><div class="profile-fields"><label>Education level<select name="educationLevel"><option value="">Select education</option><option>High School</option><option>Diploma</option><option>Bachelor’s degree</option><option>Master’s degree</option><option>Doctorate</option><option>Other</option></select></label><label>Institution / College<input name="institution" maxlength="120" placeholder="College or university"></label><label>Degree / Qualification<input name="degree" maxlength="100" placeholder="e.g. B.Tech"></label><label>Field of study<input name="fieldOfStudy" maxlength="100" placeholder="e.g. Computer Science"></label><label>Graduation year<input name="graduationYear" type="number" min="1950" max="2100" placeholder="e.g. 2028"></label><label>Current skill level<select name="experienceLevel"><option value="">Choose level</option><option>Beginner</option><option>Intermediate</option><option>Advanced</option></select></label><label class="profile-wide">Learning goals <small>Separate goals with commas.</small><input name="learningGoals" maxlength="600" placeholder="e.g. Learn Java, Get an internship, Improve communication"></label></div></section><div class="profile-actions"><span id="profileSaveMessage" role="status"></span><button class="primary-btn" type="submit">Save profile changes →</button><button class="profile-signout" type="button" id="profileSignOut">Sign out</button></div></form>';
+ const form=$("#learnerProfileForm");
+ ["name","email","phone","location","avatarUrl","bio","educationLevel","institution","degree","fieldOfStudy","graduationYear","experienceLevel"].forEach(key=>{if(form.elements[key])form.elements[key].value=account[key]??"";});
+ form.elements.learningGoals.value=(account.learningGoals||[]).join(", ");
+ form.addEventListener("submit",async event=>{event.preventDefault();const data=Object.fromEntries(new FormData(form).entries());data.learningGoals=data.learningGoals.split(",").map(x=>x.trim()).filter(Boolean);data.graduationYear=data.graduationYear?Number(data.graduationYear):null;delete data.email;const save=form.querySelector('[type="submit"]');save.disabled=true;try{const result=await api("/auth/profile",{method:"PATCH",body:JSON.stringify(data)});account={...account,...result.user};$("#profileSaveMessage").textContent="Profile saved successfully.";$("#profileAvatar").textContent=(account.name||"L").charAt(0).toUpperCase();toast("Profile updated.");}catch(error){$("#profileSaveMessage").textContent=error.message;}finally{save.disabled=false;}});
+ $("#profileSignOut").addEventListener("click",signOut);
+}
 function addAccountUI() {
   const actions = document.querySelector(".top-actions");
   const button = document.createElement("button");
   button.id = "accountButton"; button.className = "account-button";
   button.textContent = "Sign in";
   actions.insertBefore(button, actions.firstChild);
-  button.addEventListener("click", () => account ? showAccountMenu() : showAuth());
+  button.addEventListener("click", () => account ? signOut() : showAuth());
+  $("#profileButton").addEventListener("click",()=>account?showPage("profile"):showAuth());
   const auth = document.createElement("div");
   auth.id = "authLayer"; auth.className = "modal-backdrop hidden";
   auth.innerHTML = '<div class="modal auth-modal"><button class="modal-close" id="authClose" aria-label="Close">×</button><div class="eyebrow">WELCOME TO LEARNIQ</div><div class="modal-icon">✦</div><h2 id="authHeading">Welcome back</h2><p id="authHint">Sign in to sync your learning across devices.</p><form id="authForm"><label id="nameField" class="auth-field hidden">Full name<input name="name" minlength="2" maxlength="60" autocomplete="name"></label><label class="auth-field">Email address<input name="email" type="email" required autocomplete="email"></label><label class="auth-field">Password<input name="password" type="password" required minlength="8" autocomplete="current-password"></label><p id="authError" class="auth-error"></p><button class="primary-btn modal-start" type="submit" id="authSubmit">Sign in →</button></form><button class="auth-switch" id="authSwitch">New to LearnIQ? Create an account</button><small class="modal-note">Your account is protected with password hashing and signed sessions.</small></div>';
@@ -233,12 +285,8 @@ function setAuthMode(mode) {
   $("#authError").textContent = "";
 }
 function showAuth() { setAuthMode("login"); $("#authLayer").classList.remove("hidden"); }
-function showAccountMenu() {
-  const choice = account.role === "admin" ? "Admin dashboard,Sign out" : "Sign out";
-  const selected = window.prompt("Signed in as " + account.name + "\n" + choice + "\nEnter an option:");
-  if (selected && selected.toLowerCase().includes("admin") && account.role === "admin") showAdmin();
-  else if (selected && selected.toLowerCase().includes("sign")) signOut();
-}
+function showAccountMenu() { showPage("profile"); }
+
 async function submitAuth(event) {
   event.preventDefault();
   const form = new FormData(event.currentTarget);
@@ -258,7 +306,9 @@ async function submitAuth(event) {
 function signOut() {
   sessionStorage.removeItem("learniq-token"); account = null; cloudEnrollments = []; window.__learniqCloudEnrollments = []; window.__learniqWishlist = [];
   $("#accountButton").textContent = "Sign in";
+  $("#profileAvatar").textContent="👤";$("#sidebarAvatar").textContent="👤";$("#sidebarAccountName").textContent="Guest learner";$("#sidebarAccountRole").textContent="Learning account";
   const adminNav = document.querySelector('[data-view="admin"]'); if (adminNav) adminNav.remove();
+  const instructorNav=document.querySelector('[data-view="instructor"]');if(instructorNav)instructorNav.remove();
   state.completed = []; persist(); toast("You have signed out.");
 }
 async function refreshCloudData() {
@@ -266,24 +316,28 @@ async function refreshCloudData() {
   try {
     const [me, courseResult, progress] = await Promise.all([api("/auth/me"), api("/courses?limit=50"), api("/progress/me")]);
     account = me.user; cloudEnrollments = progress.enrollments; window.__learniqCloudEnrollments = cloudEnrollments; await loadWishlist();
-    $("#accountButton").textContent = account.name.split(" ")[0];
+    $("#accountButton").textContent = "Sign out";
+    $("#profileAvatar").textContent=(account.name||"L").trim().charAt(0).toUpperCase();
+    $("#sidebarAvatar").textContent=(account.name||"L").trim().charAt(0).toUpperCase();$("#sidebarAccountName").textContent=account.name||"Learner";$("#sidebarAccountRole").textContent=account.role==="admin"?"Administrator":account.role==="instructor"?"Instructor":"Student";
     if (courseResult.courses.length) courses.splice(0, courses.length, ...courseResult.courses.map(toCourseCard));
     const done = cloudEnrollments.reduce((sum, item) => sum + item.completedLessons.length, 0);
     $("#completedCount").textContent = String(done).padStart(2, "0");
     render();
     if (["instructor","admin"].includes(account.role) && !document.querySelector('[data-view="instructor"]')) {
-      const nav = document.querySelector(".side-nav");
+      const nav = document.querySelector(".top-nav");
       const studio = document.createElement("button"); studio.className = "nav-item"; studio.dataset.view = "instructor";
-      studio.innerHTML = "<span>✎</span> Instructor studio"; studio.addEventListener("click", loadInstructorStudio); nav.appendChild(studio);
+      studio.innerHTML = "<span>✎</span> Instructor studio"; nav.appendChild(studio);
     }
     if (account.role === "admin" && !document.querySelector('[data-view="admin"]')) {
-      const nav = document.querySelector(".side-nav");
+      const nav = document.querySelector(".top-nav");
       const admin = document.createElement("button"); admin.className = "nav-item"; admin.dataset.view = "admin";
-      admin.innerHTML = "<span>⚙</span> Admin dashboard"; admin.addEventListener("click", showAdmin); nav.appendChild(admin);
+      admin.innerHTML = "<span>⚙</span> Admin dashboard"; nav.appendChild(admin);
     }
   } catch (error) {
     sessionStorage.removeItem("learniq-token"); account = null;
     $("#accountButton").textContent = "Sign in";
+    $("#profileAvatar").textContent="👤";$("#sidebarAvatar").textContent="👤";$("#sidebarAccountName").textContent="Guest learner";$("#sidebarAccountRole").textContent="Learning account";
+    const studioNav=document.querySelector('[data-view="instructor"]');if(studioNav)studioNav.remove();const adminNav=document.querySelector('[data-view="admin"]');if(adminNav)adminNav.remove();
     toast("Session expired. Please sign in again.");
   }
 }
@@ -449,10 +503,7 @@ addEventListener("storage", event => { if (event.key === "learniq-token") locati
 
 // Homepage discovery controls: route visitors into the real catalogue and account flow.
 const heroExplore = document.getElementById("heroExplore");
-if (heroExplore) heroExplore.addEventListener("click", () => {
-  document.getElementById("coursesSection").scrollIntoView({ behavior: "smooth" });
-  document.getElementById("searchInput").focus({ preventScroll: true });
-});
+if (heroExplore) heroExplore.addEventListener("click", () => { showPage("courses"); document.getElementById("searchInput").focus({ preventScroll: true }); });
 const heroCreateAccount = document.getElementById("heroCreateAccount");
 if (heroCreateAccount) heroCreateAccount.addEventListener("click", () => {
   if (!account) { setAuthMode("register"); document.getElementById("authLayer").classList.remove("hidden"); }
@@ -463,10 +514,10 @@ document.querySelectorAll("[data-hero-category]").forEach(button => button.addEv
   const supported = ["Programming", "Data", "Career", "Design", "Cloud"].includes(category);
   activeCategory = supported ? category : "All";
   document.querySelectorAll(".filter-chip").forEach(chip => chip.classList.toggle("selected", chip.dataset.category === activeCategory));
-  document.getElementById("searchInput").value = supported ? "" : category;
+  document.getElementById("searchInput").value = "";
+  showPage("courses");
   document.getElementById("courseHeading").textContent = "Explore " + category + " learning";
-  render();
-  document.getElementById("coursesSection").scrollIntoView({ behavior: "smooth" });
+  loadMarketplace(1);
 }));
 
 

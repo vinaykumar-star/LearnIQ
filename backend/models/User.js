@@ -9,6 +9,15 @@ const userSchema = new mongoose.Schema({
   bio: { type: String, trim: true, maxlength: 800, default: "" },
   expertise: [{ type: String, trim: true, maxlength: 80 }],
   avatarUrl: { type: String, trim: true, maxlength: 1000, default: "" },
+  phone: { type: String, trim: true, maxlength: 25, default: "" },
+  location: { type: String, trim: true, maxlength: 100, default: "" },
+  educationLevel: { type: String, trim: true, maxlength: 80, default: "" },
+  institution: { type: String, trim: true, maxlength: 120, default: "" },
+  degree: { type: String, trim: true, maxlength: 100, default: "" },
+  fieldOfStudy: { type: String, trim: true, maxlength: 100, default: "" },
+  graduationYear: { type: Number, min: 1950, max: 2100, default: null },
+  experienceLevel: { type: String, enum: ["", "Beginner", "Intermediate", "Advanced"], default: "" },
+  learningGoals: [{ type: String, trim: true, maxlength: 100 }],
   createdAt: { type: Date, default: Date.now }
 }, { timestamps: true });
 userSchema.pre("save", async function(next) {
