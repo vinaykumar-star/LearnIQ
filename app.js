@@ -173,6 +173,14 @@ function renderLearningWorkspace(card,lessons,index){
   const resources=(lesson?.resources||[]).filter(x=>x.url).map(x=>'<a class="lesson-resource" href="'+escapeHtml(x.url)+'" target="_blank" rel="noopener noreferrer">↗ '+escapeHtml(x.label||"Open resource")+'</a>').join("");
   $("#courseLearningContent").innerHTML='<div class="eyebrow">LEARNIQ COURSE PLAYER</div><h2 class="learning-title">'+escapeHtml(card.title)+'</h2><p class="learning-description">'+escapeHtml(card.description)+'</p><div class="learning-layout"><aside class="learning-sidebar"><b>COURSE CONTENT</b><small>'+lessons.length+' lessons · '+escapeHtml(card.level)+'</small>'+lessons.map((item,i)=>'<button class="learning-lesson '+(i===index?"active":"")+'" data-lesson-index="'+i+'"><span class="lesson-number">'+String(i+1).padStart(2,"0")+'</span><span>'+escapeHtml(item.title)+'</span><i>'+(completed.some(id=>String(id)===String(item._id))?"✓":"")+'</i></button>').join("")+'</aside><article class="learning-main">'+(lesson?'<div class="lesson-meta">'+escapeHtml(lesson.contentType||"article").toUpperCase()+' · '+Number(lesson.estimatedMinutes||10)+' MIN</div><h3>'+escapeHtml(lesson.title)+'</h3><p class="lesson-intro">'+escapeHtml(lesson.description||"Work through this lesson, then use the key ideas in the practice tasks.")+'</p>'+video+contentHtml+'<section class="lesson-tools"><div class="lesson-tools-heading"><b>My lesson notes</b><button type="button" class="lesson-bookmark '+(savedState.bookmarked?"is-saved":"")+'" id="toggleLessonBookmark">'+(savedState.bookmarked?"♥ Saved lesson":"♡ Bookmark lesson")+'</button></div><textarea id="lessonNotes" maxlength="5000" placeholder="Write your notes for this lesson…">'+escapeHtml(savedState.note||"")+'</textarea><div class="lesson-tools-footer"><small>Your notes and bookmarks sync to your account when signed in.</small><button type="button" class="primary-btn" id="saveLessonNotes">Save notes</button></div></section>'+resources+'<div class="lesson-footer"><span>'+(isDone?"✓ Completed":"Take your time and learn at your pace")+'</span><button class="primary-btn" id="completeLesson" '+(!hasLessonMaterial||isDone?"disabled":"")+'>'+(isDone?"Completed ✓":"Mark lesson complete →")+'</button></div><div class="lesson-next-nav" id="lessonNextNav"><span>'+(index===lessons.length-1?"You reached the end of this course.":"Ready for the next step?")+'</span><button class="primary-btn" id="nextLesson" '+(index===lessons.length-1?"disabled":"")+'>'+(index===lessons.length-1?"Course completed":"Next lesson →")+'</button></div>':'<p>No lessons have been added to this course yet.</p>')+'</article></div>';
   $("#courseLearningContent").insertAdjacentHTML("beforeend", '<section class="course-quiz-panel"><div><b>Knowledge check</b><p>Test what you have learned and review explanations after submission.</p></div><button class="primary-btn" id="browseCourseQuizzes">View course quizzes →</button><div id="courseQuizArea" aria-live="polite"></div></section>');
+  const nextNav=$("#lessonNextNav");
+  if(nextNav && "IntersectionObserver" in window){
+    const observer=new IntersectionObserver(entries=>{
+      entries.forEach(entry=>nextNav.classList.toggle("is-visible",entry.isIntersecting));
+    },{root:$("#lessonModal .course-learning-modal"),threshold:0.35});
+    observer.observe(nextNav);
+  }else if(nextNav){nextNav.classList.add("is-visible");}
+
   const videoEl=$("#lessonVideo");
   if(videoEl){
     const startAt=Number(savedState.positionSeconds||0);
@@ -230,7 +238,7 @@ $("#courseLearningContent").addEventListener("submit",event=>{
   if(event.target.id==="courseQuizForm"){event.preventDefault();submitCourseQuiz(event.target);}
 });
 
-document.addEventListener("scroll",()=>{const nav=$("#lessonNextNav"),main=$("#courseLearningContent .learning-main");if(!nav||!main||$("#lessonModal").classList.contains("hidden"))return;const nearEnd=main.scrollHeight-main.scrollTop-main.clientHeight<180;nav.classList.toggle("is-visible",nearEnd);},{passive:true});
+
 function closeModal(){exitLearningFullscreen();const card=courses.find(x=>String(x.id)===String(activeCourse));const lessons=activeCourseDocument?.lessons?.length?activeCourseDocument.lessons:(card?.cloudLessons||[]);const lesson=lessons[activeLessonIndex];const video=$("#lessonVideo");if(lesson&&video)saveLessonState(lesson,{positionSeconds:Math.floor(video.currentTime)});else if(lesson)saveLessonState(lesson,{});$("#lessonModal").classList.add("hidden");}
 $("#courseGrid").addEventListener("click",async e=>{
  const save=e.target.closest("[data-save]"),details=e.target.closest("[data-details]"),open=e.target.closest("[data-open]");
