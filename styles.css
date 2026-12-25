@@ -478,3 +478,18 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 .details-facts span{background:#f5f4ff;border:1px solid #ece9ff;border-radius:10px;padding:10px 13px;font-size:11px}
 .course-pagination button{border:1px solid #e8e9f2;border-radius:10px;background:white;padding:10px 14px;color:#6758d8;font-weight:700}
 @media(max-width:760px){.course-cover{height:150px}}
+
+
+/* Phase 4 — focused learning workspace, notes and progress */
+.learning-main{min-width:0}
+.lesson-video video{display:block;width:100%;max-height:520px;background:#101827;border-radius:15px}
+.lesson-tools{margin:24px 0;padding:17px;border:1px solid #e9e7f7;border-radius:15px;background:linear-gradient(145deg,#fff,#faf9ff)}
+.lesson-tools-heading,.lesson-tools-footer{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.lesson-tools-heading b{font:700 14px 'Space Grotesk'}
+.lesson-bookmark{border:1px solid #e6e2fb;background:#f7f5ff;color:#6755d7;border-radius:999px;padding:8px 12px;font-size:11px;font-weight:700}
+.lesson-bookmark.is-saved{background:#fff0f3;color:#d34c78;border-color:#ffd8e4}
+#lessonNotes{display:block;width:100%;min-height:120px;margin:14px 0 10px;padding:13px;border:1px solid #e7e9f1;border-radius:11px;resize:vertical;background:#fff;color:#273149;font:13px/1.6 'DM Sans',sans-serif}
+#lessonNotes:focus{outline:2px solid #8b79f2;outline-offset:1px}
+.lesson-tools-footer small{color:#8d96a7;font-size:10px;line-height:1.5}
+.lesson-tools-footer .primary-btn{padding:10px 15px;font-size:11px;white-space:nowrap}
+@media(max-width:600px){.lesson-tools-heading,.lesson-tools-footer{align-items:flex-start;flex-direction:column}.lesson-tools-footer .primary-btn{width:100%}.learning-main{padding:16px}}
