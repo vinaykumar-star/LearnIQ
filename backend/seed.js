@@ -51,7 +51,7 @@ Open your browser developer tools, choose the Network tab and reload a page. Sel
 HTML (HyperText Markup Language) describes the structure and meaning of web content. It is not a programming language; it is a markup language.
 
 ## Basic document
-```html
+~~~html
 <!doctype html>
 <html lang="en">
 <head>
@@ -67,7 +67,7 @@ HTML (HyperText Markup Language) describes the structure and meaning of web cont
   </main>
 </body>
 </html>
-```
+~~~
 
 An element usually has an opening tag, content and a closing tag. Attributes provide extra information: href specifies a link destination, src specifies an image source and alt describes an image for assistive technology.
 
@@ -86,7 +86,7 @@ Create a student profile page with a heading, profile image and useful alt text,
 CSS (Cascading Style Sheets) controls how HTML elements look and how they are arranged.
 
 ## Add CSS
-```css
+~~~css
 body {
   font-family: Arial, sans-serif;
   margin: 0;
@@ -97,7 +97,7 @@ body {
   border: 1px solid #ddd;
   border-radius: 12px;
 }
-```
+~~~
 
 A selector chooses elements. A declaration contains a property and value. The cascade decides which matching rule wins, based on origin, importance, specificity and source order.
 
@@ -106,32 +106,32 @@ Every element is a box made of content, padding, border and margin. Use box-sizi
 
 ## Flexbox
 Flexbox is useful for arranging items along one axis:
-```css
+~~~css
 .navigation {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
 }
-```
+~~~
 
 ## CSS Grid
 Grid is useful for two-dimensional layouts:
-```css
+~~~css
 .course-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 20px;
 }
-```
+~~~
 
 ## Responsive design
 Use flexible widths, relative units and media queries so a layout works on phones, tablets and desktops.
-```css
+~~~css
 @media (max-width: 700px) {
   .course-grid { grid-template-columns: 1fr; }
 }
-```
+~~~
 
 **Practice:** make a three-card course grid. At a narrow screen width, show one card per row. Check for horizontal scrolling and readable text.`),
     lesson("JavaScript essentials and DOM",3,"Use variables, functions, events and the DOM to make a page interactive.",26,`# JavaScript essentials
@@ -139,15 +139,15 @@ Use flexible widths, relative units and media queries so a layout works on phone
 JavaScript is a programming language used in browsers and on servers. It can respond to user actions, validate forms, update page content and communicate with APIs.
 
 ## Variables and values
-```js
+~~~js
 const courseName = "Web Development";
 let completedLessons = 2;
 const isPublished = true;
-```
+~~~
 Use const when you do not reassign a variable and let when reassignment is needed. Common values include strings, numbers, booleans, arrays, objects and null.
 
 ## Conditions, loops and functions
-```js
+~~~js
 function completionMessage(done, total) {
   if (total === 0) return "No lessons yet";
   return "Completed " + done + " of " + total;
@@ -155,28 +155,28 @@ function completionMessage(done, total) {
 for (let i = 1; i <= 3; i++) {
   console.log(i);
 }
-```
+~~~
 Functions package reusable logic. Arrays store ordered collections; objects store named properties.
 
 ## The DOM and events
 The Document Object Model (DOM) represents the page as objects JavaScript can inspect and update.
-```js
+~~~js
 const button = document.querySelector("#startButton");
 button.addEventListener("click", () => {
   document.querySelector("#message").textContent = "Let's learn!";
 });
-```
+~~~
 Use textContent for plain text. Avoid inserting untrusted user input with innerHTML.
 
 ## Fetch an API
-```js
+~~~js
 async function loadCourses() {
   const response = await fetch("/api/courses");
   if (!response.ok) throw new Error("Could not load courses");
   const data = await response.json();
   console.log(data.courses);
 }
-```
+~~~
 An async function can use await to wait for a Promise. Always handle errors when working with networks.
 
 ## Mini project
@@ -195,7 +195,7 @@ A table has columns (attributes) and rows (records). For example, a Students tab
 A primary key uniquely identifies each row and cannot be null. A foreign key refers to a key in another table and helps maintain relationships. A candidate key is any minimal column set that could uniquely identify a row.
 
 Example:
-```sql
+~~~sql
 CREATE TABLE Students (
   student_id INT PRIMARY KEY,
   name VARCHAR(100) NOT NULL,
@@ -207,7 +207,7 @@ CREATE TABLE Enrollments (
   course_name VARCHAR(100),
   FOREIGN KEY (student_id) REFERENCES Students(student_id)
 );
-```
+~~~
 
 One student can have many enrollments: this is a one-to-many relationship. A many-to-many relationship is usually represented by a junction table.
 
@@ -219,32 +219,32 @@ Avoid repeating the same facts in many rows. Normalisation organises tables to r
 
 SQL (Structured Query Language) is used to work with relational databases. SELECT reads data from one or more tables.
 
-```sql
+~~~sql
 SELECT name, email
 FROM Students;
-```
+~~~
 Use * to select all columns while exploring, but specify columns in application queries when practical.
 
 ## Remove duplicates and limit rows
-```sql
+~~~sql
 SELECT DISTINCT course_name FROM Enrollments;
 SELECT name FROM Students LIMIT 5;
-```
+~~~
 Some database systems use TOP or FETCH FIRST instead of LIMIT.
 
 ## Sort results
-```sql
+~~~sql
 SELECT name, email
 FROM Students
 ORDER BY name ASC;
-```
+~~~
 ASC is ascending and DESC is descending. Sorting by multiple columns is possible: ORDER BY department, name.
 
 ## Aliases
-```sql
+~~~sql
 SELECT name AS student_name
 FROM Students;
-```
+~~~
 An alias gives a column or table a convenient name in the result.
 
 ## Useful habits
@@ -254,15 +254,15 @@ SQL keywords are commonly written in uppercase for readability, although many da
     lesson("Filtering, grouping and aggregation",2,"Use WHERE, logical operators, GROUP BY and aggregate functions.",22,`# Filtering and summarising data
 
 WHERE filters individual rows before they are returned.
-```sql
+~~~sql
 SELECT name
 FROM Students
 WHERE student_id > 100;
-```
+~~~
 Comparison operators include =, <>, >, <, >= and <=. Combine conditions with AND, OR and NOT. Use parentheses to make mixed conditions clear.
 
 ## Common filters
-```sql
+~~~sql
 SELECT * FROM Courses
 WHERE category = 'Programming'
   AND level = 'Beginner';
@@ -272,17 +272,17 @@ WHERE name LIKE 'A%';
 
 SELECT * FROM Enrollments
 WHERE student_id IN (101, 102, 103);
-```
+~~~
 LIKE supports patterns; % means any sequence and _ means one character. BETWEEN checks an inclusive range. IS NULL checks missing values; do not compare null with =.
 
 ## Aggregate functions
 COUNT counts rows or non-null values, SUM adds values, AVG calculates an average, MIN finds the smallest and MAX finds the largest.
-```sql
+~~~sql
 SELECT course_name, COUNT(*) AS learners
 FROM Enrollments
 GROUP BY course_name
 HAVING COUNT(*) >= 10;
-```
+~~~
 GROUP BY creates one result group per course. HAVING filters groups after aggregation; WHERE filters rows before grouping.
 
 **Practice:** count enrollments per course, find the average score per quiz and list only courses with at least five enrollments.`),
@@ -290,36 +290,36 @@ GROUP BY creates one result group per course. HAVING filters groups after aggreg
 
 A JOIN combines rows from tables using a related column.
 
-```sql
+~~~sql
 SELECT s.name, e.course_name
 FROM Students AS s
 INNER JOIN Enrollments AS e
   ON s.student_id = e.student_id;
-```
+~~~
 
 INNER JOIN returns matching rows. LEFT JOIN returns every row from the left table plus matching right-side data; missing matches become NULL. RIGHT JOIN is the reverse. FULL OUTER JOIN returns matched and unmatched rows from both sides where supported.
 
 ## Find records without a match
-```sql
+~~~sql
 SELECT s.name
 FROM Students s
 LEFT JOIN Enrollments e
   ON s.student_id = e.student_id
 WHERE e.enrollment_id IS NULL;
-```
+~~~
 
 ## Subqueries
 A subquery is a query inside another query. It can be used with IN, EXISTS or as a derived table. Choose a join or subquery based on clarity and the database's execution plan.
 
 ## Change data carefully
-```sql
+~~~sql
 UPDATE Students
 SET email = 'new@example.com'
 WHERE student_id = 101;
 
 DELETE FROM Enrollments
 WHERE enrollment_id = 500;
-```
+~~~
 Always check the WHERE condition with a SELECT first. In important workflows, use a transaction: BEGIN, perform changes, inspect results, then COMMIT or ROLLBACK.
 
 ## Mini project
@@ -361,7 +361,7 @@ Check the number of rows and columns, data types, missing values, duplicates, va
 A missing value may mean unknown, not applicable or not collected. Do not automatically replace every missing value with zero. Depending on the context, you may remove a small number of incomplete records, fill numeric values with a median, use a meaningful category such as "Unknown", or investigate the collection process.
 
 ## Duplicates and inconsistent text
-```python
+~~~python
 import pandas as pd
 
 df = pd.read_csv("enrollments.csv")
@@ -372,7 +372,7 @@ print(df.duplicated().sum())
 df = df.drop_duplicates()
 df["category"] = df["category"].str.strip().str.title()
 df["joined_at"] = pd.to_datetime(df["joined_at"], errors="coerce")
-```
+~~~
 Pandas is a Python library for working with tabular data. The code inspects a CSV, removes exact duplicate rows, standardises category text and converts a date column.
 
 ## Outliers
@@ -393,13 +393,13 @@ Mean is the arithmetic average and can be affected by extreme values. Median is 
 Group data by a useful category, such as course or month, then compare counts, averages or rates. Always check group sizes; a rate based on five records is less stable than one based on thousands.
 
 ## Python example
-```python
+~~~python
 import pandas as pd
 
 df = pd.read_csv("enrollments.csv")
 print(df.describe(include="all"))
 print(df.groupby("course")["score"].agg(["count", "mean", "median"]))
-```
+~~~
 
 ## Ask better questions
 Look for trends over time, differences between categories, relationships between numeric variables and unexpected values. A scatter plot can reveal association, but it does not prove that one variable causes another. Consider confounding factors and how the data was collected.
@@ -422,7 +422,7 @@ A chart should make a comparison or pattern easier to understand. Choose the vis
 Use a clear title that states the message. Label axes and units. Start bar-chart axes at zero when comparing magnitudes. Keep colours consistent and use colour palettes that remain distinguishable for viewers with colour-vision differences. Avoid 3D effects and unnecessary decoration.
 
 ## Python example
-```python
+~~~python
 import pandas as pd
 import matplotlib.pyplot as plt
 
@@ -434,7 +434,7 @@ plt.xlabel("Month")
 plt.ylabel("Enrollments")
 plt.tight_layout()
 plt.show()
-```
+~~~
 
 ## Communicate a recommendation
 A short analysis report can contain: question, data source and period, method, key chart, finding, limitations and recommended next step. Do not hide uncertainty or imply that a sample represents everyone if it does not.
@@ -552,28 +552,28 @@ Prepare stories about a challenge, a mistake, teamwork, learning something quick
 Python is a high-level programming language known for readable syntax. A Python program is commonly stored in a .py file and executed by the Python interpreter.
 
 ## First program
-```python
+~~~python
 print("Hello, LearnIQ!")
-```
+~~~
 Python uses indentation to define code blocks. Use consistent four-space indentation.
 
 ## Variables and types
-```python
+~~~python
 name = "Mira"       # str
 age = 20            # int
 average = 86.5      # float
 is_enrolled = True  # bool
-```
+~~~
 Python is dynamically typed: a variable name can refer to values of different types at different times. Use meaningful names and follow snake_case for variables and functions.
 
 ## Collections
 A list is ordered and mutable: scores = [70, 85, 92]. A tuple is ordered and immutable: point = (3, 4). A set stores unique values. A dictionary stores key-value pairs: student = {"name": "Mira", "age": 20}.
 
 ## Input and conversion
-```python
+~~~python
 age = int(input("Enter age: "))
 print(age + 1)
-```
+~~~
 input returns text, so convert it when numeric operations are required. Handle invalid input when building robust programs.
 
 ## Operators
@@ -584,7 +584,7 @@ Arithmetic: +, -, *, /, //, %, **. Comparison: ==, !=, <, >, <=, >=. Logical: an
 
 Conditions let a program choose which instructions to execute.
 
-```python
+~~~python
 marks = 72
 if marks >= 75:
     print("Distinction")
@@ -592,24 +592,24 @@ elif marks >= 40:
     print("Pass")
 else:
     print("Fail")
-```
+~~~
 Python uses indentation instead of braces. Conditions evaluate to True or False.
 
 ## For loops
 A for loop iterates over items in a sequence:
-```python
+~~~python
 for number in range(1, 6):
     print(number)
-```
+~~~
 range(1, 6) produces 1, 2, 3, 4, 5; the stop value is excluded.
 
 ## While loops
-```python
+~~~python
 count = 1
 while count <= 3:
     print(count)
     count += 1
-```
+~~~
 A while loop repeats while its condition remains true. Make sure the loop can make progress toward stopping.
 
 ## break and continue
@@ -623,7 +623,7 @@ For each iteration, write the variable values, condition result and output. This
 
 A function is a named block of code that performs a task. Functions help reduce repetition and make programs easier to test.
 
-```python
+~~~python
 def calculate_average(numbers):
     if not numbers:
         return 0
@@ -631,7 +631,7 @@ def calculate_average(numbers):
 
 scores = [70, 80, 90]
 print(calculate_average(scores))
-```
+~~~
 Parameters are inputs to a function. return sends a result back to the caller. A function that reaches the end without return produces None.
 
 ## Strings
@@ -639,17 +639,17 @@ Strings are immutable sequences of characters. Useful operations include lower()
 
 ## Lists
 Lists support append(), extend(), pop() and sort(). List comprehensions create lists concisely:
-```python
+~~~python
 squares = [n * n for n in range(1, 6)]
-```
+~~~
 
 ## Dictionaries and sets
 Dictionaries provide fast average-case key lookup:
-```python
+~~~python
 frequency = {}
 for char in "banana":
     frequency[char] = frequency.get(char, 0) + 1
-```
+~~~
 Sets are useful for membership checks and removing duplicates.
 
 ## Problem-solving habit
@@ -665,7 +665,7 @@ Check each item until the target is found. If there are n items, the worst-case 
 
 ## Counting with a dictionary
 When you need frequencies or fast membership checks, use a dictionary or set.
-```python
+~~~python
 def has_duplicate(values):
     seen = set()
     for value in values:
@@ -673,7 +673,7 @@ def has_duplicate(values):
             return True
         seen.add(value)
     return False
-```
+~~~
 This uses O(n) additional space and has O(n) expected time for n values.
 
 ## Two pointers
