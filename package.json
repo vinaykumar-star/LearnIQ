@@ -8,7 +8,7 @@
     "start": "node server.js",
     "dev": "nodemon server.js",
     "seed": "node backend/seed.js",
-    "check": "node --check backend/routes/askiq.js && node --check server.js && node --check backend/config/db.js && node --check backend/seed.js && node --check backend/models/User.js && node --check backend/models/Course.js && node --check backend/models/Enrollment.js && node --check backend/models/Quiz.js && node --check backend/models/QuizAttempt.js && node --check backend/middleware/auth.js && node --check backend/utils/token.js && node --check backend/routes/auth.js && node --check backend/routes/courses.js && node --check backend/routes/progress.js && node --check backend/routes/quizzes.js && node --check backend/routes/practice.js && node --check backend/models/CodeAttempt.js && node --check backend/data/codingProblems.js && node --check backend/routes/admin.js && node --check backend/routes/instructor.js && node --check backend/routes/wishlist.js && node --check backend/routes/reviews.js && node --check backend/models/Wishlist.js && node --check backend/models/Review.js && node --check app.js && node --check practice.js && node --check backend/routes/courses.js && node --check backend/routes/instructors.js"
+    "check": "node --check backend/routes/askiq.js && node --check server.js && node --check backend/config/db.js && node --check backend/seed.js && node --check backend/models/User.js && node --check backend/models/Course.js && node --check backend/models/Enrollment.js && node --check backend/models/Quiz.js && node --check backend/models/QuizAttempt.js && node --check backend/middleware/auth.js && node --check backend/utils/token.js && node --check backend/routes/auth.js && node --check backend/routes/courses.js && node --check backend/routes/progress.js && node --check backend/routes/quizzes.js && node --check backend/routes/practice.js && node --check backend/models/CodeAttempt.js && node --check backend/data/codingProblems.js && node --check backend/routes/admin.js && node --check backend/routes/instructor.js && node --check backend/routes/wishlist.js && node --check backend/routes/reviews.js && node --check backend/models/Wishlist.js && node --check backend/models/Review.js && node --check app.js && node --check practice.js && node --check backend/routes/courses.js && node --check backend/routes/instructors.js && node --check backend/realtime/arena.js && node --check arena.js"
   },
   "engines": {
     "node": ">=20"
@@ -22,7 +22,8 @@
     "express-rate-limit": "^7.5.0",
     "helmet": "^8.0.0",
     "jsonwebtoken": "^9.0.2",
-    "mongoose": "^8.9.5"
+    "mongoose": "^8.9.5",
+    "socket.io": "^4.8.1"
   },
   "devDependencies": {
     "nodemon": "^3.1.9"
