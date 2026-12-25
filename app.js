@@ -44,6 +44,7 @@ $("#courseGrid").innerHTML=filtered.map(course=>{
  const rating=course.rating?.average||0,count=course.rating?.count||0;
  const ratingLabel=count?rating.toFixed(1)+" ★ · "+count+" review"+(count===1?"":"s"):"New · no reviews";
  const saved=savedIds.some(id=>String(id)===String(course.id));
+ const art=courseArt(course);
  return '<article class="course-card course-card-animated"><div class="course-cover" style="--course-tint:'+art.tint+';background-image:linear-gradient(180deg,rgba(13,20,39,.04),rgba(13,20,39,.60)),url(\''+art.image+'\')"><span class="cover-category">'+escapeHtml(String(course.category||"").toUpperCase())+'</span><button class="bookmark-btn '+(saved?"saved":"")+'" data-save="'+course.id+'" aria-label="'+(saved?"Remove saved course":"Save course")+'">'+(saved?"♥":"♡")+'</button><span class="cover-icon">'+escapeHtml(course.icon||"✦")+'</span></div><div class="course-card-body"><div class="course-category">'+escapeHtml(String(course.category||"").toUpperCase())+'</div><h3>'+escapeHtml(course.title)+'</h3><p>'+escapeHtml(course.description)+'</p><div class="market-rating"><b>'+(count?rating.toFixed(1)+" ★":"☆")+'</b><span>'+escapeHtml(ratingLabel)+'</span></div>'+(course.instructor?.id?'<button class="market-instructor market-instructor-link" data-instructor-profile="'+course.instructor.id+'">By '+escapeHtml(course.instructor.name)+' · View profile</button>':'<div class="market-instructor">By LearnIQ team</div>')+'<div class="course-bottom"><span>'+escapeHtml(course.level)+' · '+course.lessons+' lessons</span><b>'+escapeHtml(course.time||"Self paced")+'</b></div><button class="course-open" data-details="'+course.id+'">View course details ↗</button><button class="course-start-link" data-open="'+course.id+'">Start learning →</button></div></article>';
 }).join("");
 $("#emptyState").classList.toggle("hidden",filtered.length>0);
@@ -283,12 +284,8 @@ function setAuthMode(mode) {
   $("#authError").textContent = "";
 }
 function showAuth() { setAuthMode("login"); $("#authLayer").classList.remove("hidden"); }
-function showAccountMenu() {
-  const choice = account.role === "admin" ? "Admin dashboard,Sign out" : "Sign out";
-  const selected = window.prompt("Signed in as " + account.name + "\n" + choice + "\nEnter an option:");
-  if (selected && selected.toLowerCase().includes("admin") && account.role === "admin") showAdmin();
-  else if (selected && selected.toLowerCase().includes("sign")) signOut();
-}
+function showAccountMenu() { showPage("profile"); }
+
 async function submitAuth(event) {
   event.preventDefault();
   const form = new FormData(event.currentTarget);
