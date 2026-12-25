@@ -280,7 +280,7 @@ function addAccountUI() {
 }
 function updatePasswordStrength(){
  const value=$("#authPassword").value;let score=0;
- if(value.length>=8)score++;if(/[A-Z]/.test(value))score++;if(/[a-z]/.test(value))score++;if(/\\d/.test(value))score++;if(/[^A-Za-z0-9]/.test(value))score++;
+ if(value.length>=8)score++;if(/[A-Z]/.test(value))score++;if(/[a-z]/.test(value))score++;if(/\d/.test(value))score++;if(/[^A-Za-z0-9]/.test(value))score++;
  const labels=["Very weak","Weak","Fair","Good","Strong"];const strength=$("#passwordStrength");
  $("#passwordStrengthBar").style.width=(score*20)+"%";$("#passwordStrengthBar").dataset.level=String(score);
  $("#passwordStrengthText").textContent=value?labels[Math.max(0,score-1)]:"Use 8+ characters, mixed case and a number";
@@ -309,7 +309,7 @@ async function submitAuth(event) {
   const form = new FormData(event.currentTarget);
   const payload = Object.fromEntries(form.entries());
   if (authMode === "register" && payload.password !== payload.confirmPassword) { $("#authError").textContent = "Your passwords do not match."; return; }
-  if (authMode === "register" && !/(?=.*[a-z])(?=.*[A-Z])(?=.*\\d).{8,}/.test(payload.password)) { $("#authError").textContent = "Use at least 8 characters with uppercase, lowercase and a number."; return; }
+  if (authMode === "register" && !/(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}/.test(payload.password)) { $("#authError").textContent = "Use at least 8 characters with uppercase, lowercase and a number."; return; }
   delete payload.confirmPassword;
   $("#authError").textContent = "";
   $("#authSubmit").disabled = true;
