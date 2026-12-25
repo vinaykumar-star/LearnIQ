@@ -282,7 +282,7 @@ $("#courseLearningContent").addEventListener("click", async event=>{
  const lesson=lessons[activeLessonIndex];
  const lessonButton=event.target.closest("[data-lesson-index]");
  const nextButton=event.target.closest("#nextLesson");
- if(nextButton && activeLessonIndex<lessons.length-1){if(lesson)await saveLessonState(lesson,{});activeLessonIndex++;renderLearningWorkspace(card,lessons,activeLessonIndex);$("#courseLearningContent .learning-main").scrollTo({top:0,behavior:"smooth"});return;}
+ if(nextButton && activeLessonIndex<lessons.length-1){if(lesson)await saveLessonState(lesson,{});activeLessonIndex++;renderLearningWorkspace(card,lessons,activeLessonIndex);requestAnimationFrame(()=>{const scroller=$("#lessonModal .course-learning-modal");const target=$("#courseLearningContent .learning-main");if(scroller&&target){const top=target.getBoundingClientRect().top-scroller.getBoundingClientRect().top+scroller.scrollTop-18;scroller.scrollTo({top:Math.max(0,top),behavior:"smooth"});}});return;}
  if(lessonButton){
   if(lesson)await saveLessonState(lesson,{});
   activeLessonIndex=Number(lessonButton.dataset.lessonIndex);
