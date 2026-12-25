@@ -37,7 +37,6 @@
 .hero-copy h2{max-width:650px;font-size:clamp(34px,4.5vw,58px)!important;line-height:1.06!important}
 .hero-proof{display:flex;flex-wrap:wrap;gap:10px 18px}
 .hero-proof span{display:inline-flex;align-items:center;gap:7px;font-size:11px}
-.hero-proof span: first-letter{color:#65d9b0}
 .hero-note{border:1px solid #ffffff20!important;background:#121b2ddd!important;box-shadow:0 16px 40px #05091455;backdrop-filter:blur(14px)}
 .hero-note>span{box-shadow:0 0 0 6px #8792ff15}
 .stats-grid{margin-top:8px}
