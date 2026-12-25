@@ -48,7 +48,9 @@ const safeName = value => String(value || "Learner").slice(0, 50);
 module.exports = function attachArena(io) {
   io.use(async (socket, next) => {
     try {
-      const token = socket.handshake.auth?.token;
+      const rawCookie=socket.handshake.headers.cookie||"";
+      const sessionCookie=rawCookie.split(";").map(x=>x.trim()).find(x=>x.startsWith("learniq_session="));
+      const token=sessionCookie?decodeURIComponent(sessionCookie.slice("learniq_session=".length)):null;
       if (!token || !process.env.JWT_SECRET) return next(new Error("Sign in to enter Code Arena."));
       const payload = jwt.verify(token, process.env.JWT_SECRET);
       const user = await User.findById(payload.id).select("name role").lean();
