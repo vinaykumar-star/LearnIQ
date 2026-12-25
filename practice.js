@@ -170,6 +170,17 @@
     renderProblemList();
   }));
   document.getElementById("refreshPracticeHistory").addEventListener("click", loadHistory);
+  document.getElementById("profileButton")?.addEventListener("click", () => page.classList.add("hidden"));
+  document.getElementById("accountButton")?.addEventListener("click", () => setTimeout(() => {
+    if (!token() && !page.classList.contains("hidden")) {
+      document.getElementById("practiceAuthNotice").classList.remove("hidden");
+      document.getElementById("practiceProblemList").innerHTML = '<p class="practice-muted">Sign in to load your coding workspace.</p>';
+      document.getElementById("practiceHistoryList").innerHTML = '<p class="practice-muted">Sign in to see your submissions.</p>';
+    }
+  }, 100));
+  document.getElementById("authForm")?.addEventListener("submit", () => setTimeout(() => {
+    if (token() && !page.classList.contains("hidden")) { loadProblems(); loadHistory(); }
+  }, 1200));
   window.addEventListener("storage", event => { if (event.key === "learniq-token") { problems = []; selected = null; if (!page.classList.contains("hidden")) loadProblems(); } });
   document.addEventListener("visibilitychange", () => { if (!document.hidden && !page.classList.contains("hidden") && token() && !problems.length) loadProblems(); });
 })();
