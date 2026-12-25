@@ -75,9 +75,10 @@ module.exports = function attachArena(io) {
     active.delete(match.players[1].id);
     const [one, two] = match.players;
     const winner = one.score === two.score ? null : one.score > two.score ? one : two;
+    Promise.all(match.players.map(async player => { if (player.correctCount > 0) await User.findByIdAndUpdate(player.id, { $inc: { rewardPoints: player.correctCount * 15 } }); })).catch(err => console.error("Arena reward error:", err.message));
     const result = {
       topic: match.topic, reason: reason || "complete",
-      players: match.players.map(p => ({ id: p.id, name: p.name, score: p.score })),
+      players: match.players.map(p => ({ id: p.id, name: p.name, score: p.score, correctCount: p.correctCount || 0, rewardPoints: (p.correctCount || 0) * 15 })),
       winner: winner ? { id: winner.id, name: winner.name } : null,
       isDraw: !winner
     };
@@ -112,7 +113,7 @@ module.exports = function attachArena(io) {
   }
   function pair(topic, first, second) {
     const questions = [...BANK[topic]].sort(() => Math.random() - .5);
-    const match = { topic, players: [first, second], questions, index: 0, answers: new Map(), timer: null, done: false, revealing: false };
+    const match = { topic, players: [ { ...first, score: 0, correctCount: 0 }, { ...second, score: 0, correctCount: 0 } ], questions, index: 0, answers: new Map(), timer: null, done: false, revealing: false };
     for (const player of match.players) active.set(player.id, match);
     for (const player of match.players) {
       io.to(player.socketId).emit("arena:match-found", {
@@ -159,7 +160,7 @@ module.exports = function attachArena(io) {
       const player = match.players.find(p => p.id === user.id);
       const remaining = Math.max(0, Math.ceil((15000 - (Date.now() - match.questionStartedAt)) / 1000));
       match.answers.set(user.id, { choice });
-      if (choice === question.a) player.score += 100 + remaining * 5;
+      if (choice === question.a) { player.score += 100 + remaining * 5; player.correctCount = (player.correctCount || 0) + 1; }
       socket.emit("arena:answer-locked", { choice });
       if (match.answers.size === 2) revealQuestion(match);
     });
