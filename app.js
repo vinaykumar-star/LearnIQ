@@ -354,7 +354,7 @@ function rewardRank(p){return p>=2000?"Grandmaster":p>=1000?"Master":p>=500?"Exp
 function paintRewards(p,animate=false){
  p=Math.max(0,Number(p)||0);const old=displayedRewardPoints;displayedRewardPoints=p;
  ["#rewardStrip","#learningRewardStrip"].forEach(selector=>{const strip=$(selector);if(!strip)return;
- const bar=strip.querySelector(".reward-progress-fill"),label=strip.querySelector(".reward-points-label"),rank=strip.querySelector(".reward-rank-label");
+ const bar=strip.querySelector("#rewardProgress,.reward-progress-fill"),label=strip.querySelector("#rewardPoints,.reward-points-label"),rank=strip.querySelector("#rewardRank,.reward-rank-label");
  if(bar)bar.style.width=(p%500/5)+"%";if(label)label.textContent=p.toLocaleString()+" XP";if(rank)rank.textContent=rewardRank(p);
  if(animate&&p>old){const spark=document.createElement("span");spark.className="reward-fly-spark";spark.textContent="✦";strip.appendChild(spark);setTimeout(()=>spark.remove(),1300);strip.classList.add("reward-pulse");setTimeout(()=>strip.classList.remove("reward-pulse"),900);}
  });
