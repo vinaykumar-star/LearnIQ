@@ -137,7 +137,7 @@
       const allPassed = data.passedTests === data.totalTests;
       resultArea.innerHTML = `
         <div class="practice-result-summary ${allPassed ? "success" : "failure"}"><b>${allPassed ? "✓ " : "!"}${esc(data.message)}</b><span>${data.passedTests} / ${data.totalTests} tests passed · ${data.executionTimeMs} ms</span></div>
-        <div class="practice-case-list">${data.results.map(item => `<div class="practice-case ${item.passed ? "passed" : "failed"}"><b>Test ${item.caseNumber}</b><span>${esc(item.status)}</span>${item.message ? '<small>' + esc(item.message) + '</small>' : ""}</div>`).join("")}</div>`;
+        <div class="practice-case-list">${data.results.map(item => `<div class="practice-case ${item.passed ? "passed" : "failed"}"><b>Test ${item.caseNumber}</b><span>${esc(item.status)}</span>${item.message ? '<small>' + esc(item.message) + '</small>' : ""}${item.output ? '<small>Output: ' + esc(item.output) + '</small>' : ""}</div>`).join("")}</div>`;
       document.getElementById("practiceRunStatus").textContent = mode === "submit" ? "Submission saved to your practice history." : "Sample run completed.";
       if (mode === "submit") loadHistory();
     } catch (error) {
