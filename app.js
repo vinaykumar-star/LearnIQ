@@ -165,7 +165,7 @@ $("#courseLearningContent").addEventListener("submit",event=>{
   if(event.target.id==="courseQuizForm"){event.preventDefault();submitCourseQuiz(event.target);}
 });
 
-function closeModal(){$("#lessonModal").classList.add("hidden")}
+function closeModal(){const card=courses.find(x=>String(x.id)===String(activeCourse));const lessons=activeCourseDocument?.lessons?.length?activeCourseDocument.lessons:(card?.cloudLessons||[]);const lesson=lessons[activeLessonIndex];const video=$("#lessonVideo");if(lesson&&video)saveLessonState(lesson,{positionSeconds:Math.floor(video.currentTime)});else if(lesson)saveLessonState(lesson,{});$("#lessonModal").classList.add("hidden");}
 $("#courseGrid").addEventListener("click",async e=>{
  const save=e.target.closest("[data-save]"),details=e.target.closest("[data-details]"),open=e.target.closest("[data-open]");
  if(save){
