@@ -39,7 +39,8 @@ else if(sort==="popular")filtered.sort((a,b)=>(b.enrollmentCount||0)-(a.enrollme
 else if(sort==="title")filtered.sort((a,b)=>a.title.localeCompare(b.title));
 else if(sort==="oldest")filtered.reverse();
 const savedIds=window.__learniqWishlist||state.saved;
-if(activeView==="saved")filtered=filtered.filter(course=>savedIds.some(id=>String(id)===String(course.id)));\n$("#courseGrid").innerHTML=filtered.map(course=>{
+if(activeView==="saved")filtered=filtered.filter(course=>savedIds.some(id=>String(id)===String(course.id)));
+$("#courseGrid").innerHTML=filtered.map(course=>{
  const rating=course.rating?.average||0,count=course.rating?.count||0;
  const ratingLabel=count?rating.toFixed(1)+" ★ · "+count+" review"+(count===1?"":"s"):"New · no reviews";
  const saved=savedIds.some(id=>String(id)===String(course.id));
