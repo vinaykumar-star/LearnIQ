@@ -498,10 +498,7 @@ addEventListener("storage", event => { if (event.key === "learniq-token") locati
 
 // Homepage discovery controls: route visitors into the real catalogue and account flow.
 const heroExplore = document.getElementById("heroExplore");
-if (heroExplore) heroExplore.addEventListener("click", () => {
-  document.getElementById("coursesSection").scrollIntoView({ behavior: "smooth" });
-  document.getElementById("searchInput").focus({ preventScroll: true });
-});
+if (heroExplore) heroExplore.addEventListener("click", () => { showPage("courses"); document.getElementById("searchInput").focus({ preventScroll: true }); });
 const heroCreateAccount = document.getElementById("heroCreateAccount");
 if (heroCreateAccount) heroCreateAccount.addEventListener("click", () => {
   if (!account) { setAuthMode("register"); document.getElementById("authLayer").classList.remove("hidden"); }
@@ -512,10 +509,10 @@ document.querySelectorAll("[data-hero-category]").forEach(button => button.addEv
   const supported = ["Programming", "Data", "Career", "Design", "Cloud"].includes(category);
   activeCategory = supported ? category : "All";
   document.querySelectorAll(".filter-chip").forEach(chip => chip.classList.toggle("selected", chip.dataset.category === activeCategory));
-  document.getElementById("searchInput").value = supported ? "" : category;
+  document.getElementById("searchInput").value = "";
+  showPage("courses");
   document.getElementById("courseHeading").textContent = "Explore " + category + " learning";
-  render();
-  document.getElementById("coursesSection").scrollIntoView({ behavior: "smooth" });
+  loadMarketplace(1);
 }));
 
 
