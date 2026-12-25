@@ -350,7 +350,7 @@ const getToken = () => sessionStorage.getItem("learniq-token");
 let displayedRewardPoints=0;
 function rewardRank(p){return p>=2000?"Grandmaster":p>=1000?"Master":p>=500?"Expert":p>=200?"Achiever":p>=50?"Rising Star":"Beginner";}
 function paintRewards(p,animate=false){p=Math.max(0,Number(p)||0);const bar=$("#rewardProgress"),label=$("#rewardPoints"),rank=$("#rewardRank"),strip=$("#rewardStrip");if(!bar||!label||!rank||!strip)return;const old=displayedRewardPoints;displayedRewardPoints=p;bar.style.width=(p%500/5)+"%";label.textContent=p.toLocaleString()+" XP";rank.textContent=rewardRank(p);if(animate&&p>old){const spark=document.createElement("span");spark.className="reward-fly-spark";spark.textContent="✦";strip.appendChild(spark);setTimeout(()=>spark.remove(),1300);strip.classList.add("reward-pulse");setTimeout(()=>strip.classList.remove("reward-pulse"),900);}}
-async function syncRewards(animate=false){if(!getToken())return;try{const {user}=await api("/auth/me");account={...account,...user};paintRewards(user.rewardPoints,animate);const name=$("#sidebarAccountName");if(name)name.textContent=user.name;const role=$("#sidebarAccountRole");if(role)role.textContent=rewardRank(user.rewardPoints)+" · "+(user.rewardPoints||0)+" XP";const label=$("#profileButton .profile-trigger-label");if(label)label.textContent=user.name+" · "+rewardRank(user.rewardPoints);}catch(_){}}
+async function syncRewards(animate=false){if(!getToken())return;try{const {user}=await api("/auth/me");account={...account,...user};paintRewards(user.rewardPoints,animate);const name=$("#sidebarAccountName");if(name)name.textContent=user.name;const role=$("#sidebarAccountRole");if(role)role.textContent=rewardRank(user.rewardPoints)+" · "+(user.rewardPoints||0)+" XP";paintAccountAvatars();}catch(_){}}
 
 async function api(path, options = {}) {
   const headers = { "Content-Type": "application/json", ...(options.headers || {}) };
@@ -416,17 +416,31 @@ async function renderProfileSettings(){
  const form=$("#learnerProfileForm");
  ["name","email","phone","location","avatarUrl","bio","educationLevel","institution","degree","fieldOfStudy","graduationYear","experienceLevel"].forEach(key=>{if(form.elements[key])form.elements[key].value=account[key]??"";});
  form.elements.learningGoals.value=(account.learningGoals||[]).join(", ");
- form.addEventListener("submit",async event=>{event.preventDefault();const data=Object.fromEntries(new FormData(form).entries());data.learningGoals=data.learningGoals.split(",").map(x=>x.trim()).filter(Boolean);data.graduationYear=data.graduationYear?Number(data.graduationYear):null;delete data.email;const save=form.querySelector('[type="submit"]');save.disabled=true;try{const result=await api("/auth/profile",{method:"PATCH",body:JSON.stringify(data)});account={...account,...result.user};$("#profileSaveMessage").textContent="Profile saved successfully.";$("#profileAvatar").textContent=(account.name||"L").charAt(0).toUpperCase();toast("Profile updated.");}catch(error){$("#profileSaveMessage").textContent=error.message;}finally{save.disabled=false;}});
+ form.addEventListener("submit",async event=>{event.preventDefault();const data=Object.fromEntries(new FormData(form).entries());data.learningGoals=data.learningGoals.split(",").map(x=>x.trim()).filter(Boolean);data.graduationYear=data.graduationYear?Number(data.graduationYear):null;delete data.email;const save=form.querySelector('[type="submit"]');save.disabled=true;try{const result=await api("/auth/profile",{method:"PATCH",body:JSON.stringify(data)});account={...account,...result.user};$("#profileSaveMessage").textContent="Profile saved successfully.";paintAccountAvatars();toast("Profile updated.");}catch(error){$("#profileSaveMessage").textContent=error.message;}finally{save.disabled=false;}});
  $("#profileSignOut").addEventListener("click",signOut);
 }
+function paintAccountAvatars(){
+ const initial=(account?.name||"G").trim().charAt(0).toUpperCase()||"G";
+ const photo=(account?.avatarUrl||"").startsWith("http")?account.avatarUrl:"";
+ ["#profileAvatar","#drawerAvatar","#sidebarAvatar"].forEach(selector=>{const el=$(selector);if(!el)return;el.innerHTML=photo?'<img src="'+escapeHtml(photo)+'" alt="Profile photo">':escapeHtml(initial);});
+ const name=$("#drawerName");if(name)name.textContent=account?.name||"Guest learner";
+ const email=$("#drawerEmail");if(email)email.textContent=account?.email||"Sign in to sync your learning";
+ const heading=$("#profileDrawer .profile-drawer-head h2");if(heading)heading.textContent=account?.name?("Hello, "+account.name.split(" ")[0]):"Welcome";
+ const signIn=$("#drawerSignIn");if(signIn)signIn.classList.toggle("hidden",!!account);
+}
+function setProfileDrawer(open){const drawer=$("#profileDrawer"),backdrop=$("#profileDrawerBackdrop");if(!drawer||!backdrop)return;drawer.classList.toggle("is-open",open);backdrop.classList.toggle("hidden",!open);drawer.setAttribute("aria-hidden",String(!open));$("#profileButton")?.setAttribute("aria-expanded",String(open));if(!open)$("#drawerSettings")?.classList.add("hidden");}
+function applyTheme(theme){const dark=theme==="dark";document.body.classList.toggle("dark-mode",dark);localStorage.setItem("learniq-theme",dark?"dark":"light");document.querySelectorAll("[data-theme-choice]").forEach(b=>b.classList.toggle("active",b.dataset.themeChoice===(dark?"dark":"light")));}
 function addAccountUI() {
-  const actions = document.querySelector(".top-actions");
-  const button = document.createElement("button");
-  button.id = "accountButton"; button.className = "account-button";
-  button.textContent = "Sign in";
-  actions.insertBefore(button, actions.firstChild);
-  button.addEventListener("click", () => account ? signOut() : showAuth());
-  $("#profileButton").addEventListener("click",()=>account?showPage("profile"):showAuth());
+  $("#profileButton").addEventListener("click",()=>setProfileDrawer(true));
+  $("#profileDrawerClose").addEventListener("click",()=>setProfileDrawer(false));
+  $("#profileDrawerBackdrop").addEventListener("click",()=>setProfileDrawer(false));
+  $("#drawerSignIn").addEventListener("click",()=>{setProfileDrawer(false);showAuth();});
+  $("#drawerSignOut").addEventListener("click",()=>{setProfileDrawer(false);signOut();});
+  $("#drawerManageProfile").addEventListener("click",()=>{setProfileDrawer(false);if(!account){showAuth();return;}showPage("profile");});
+  document.querySelectorAll("[data-drawer-action]").forEach(button=>button.addEventListener("click",()=>{const action=button.dataset.drawerAction;if(action==="profile"){setProfileDrawer(false);if(account)showPage("profile");else showAuth();}else if(action==="settings"){$("#drawerSettings").classList.remove("hidden");}else{setProfileDrawer(false);const launcher=$("#askiqLauncher");if(launcher)launcher.click();}}));
+  $("#drawerBack").addEventListener("click",()=>$("#drawerSettings").classList.add("hidden"));
+  document.querySelectorAll("[data-theme-choice]").forEach(button=>button.addEventListener("click",()=>applyTheme(button.dataset.themeChoice)));
+  applyTheme(localStorage.getItem("learniq-theme")||"light");paintAccountAvatars();
   const auth = document.createElement("div");
   auth.id = "authLayer"; auth.className = "modal-backdrop hidden";
   auth.innerHTML = '<div class="modal auth-modal auth-modal-premium"><button class="modal-close" id="authClose" aria-label="Close">×</button><div class="auth-brand"><span class="auth-brand-mark">L<span>IQ</span></span><span>Learn<span>IQ</span></span></div><div class="eyebrow">YOUR NEXT CHAPTER STARTS HERE</div><h2 id="authHeading">Welcome back</h2><p id="authHint">Sign in to continue learning and track your progress.</p><form id="authForm"><label id="nameField" class="auth-field hidden">Full name<input name="name" minlength="2" maxlength="60" autocomplete="name" placeholder="Your full name"></label><label class="auth-field">Email address<input name="email" type="email" required autocomplete="email" placeholder="you@example.com"></label><label class="auth-field">Password<span class="auth-password-wrap"><input id="authPassword" name="password" type="password" required minlength="8" autocomplete="current-password" placeholder="At least 8 characters"><button type="button" class="password-toggle" data-toggle-password="authPassword" aria-label="Show password">Show</button></span></label><label id="confirmPasswordField" class="auth-field hidden">Confirm password<span class="auth-password-wrap"><input id="authConfirmPassword" name="confirmPassword" type="password" minlength="8" autocomplete="new-password" placeholder="Re-enter your password"><button type="button" class="password-toggle" data-toggle-password="authConfirmPassword" aria-label="Show password">Show</button></span></label><div id="passwordStrength" class="password-strength hidden"><div><span id="passwordStrengthBar"></span></div><small id="passwordStrengthText">Password strength</small></div><p id="authError" class="auth-error" role="alert"></p><button class="primary-btn modal-start" type="submit" id="authSubmit">Sign in →</button></form><button class="auth-switch" id="authSwitch">New to LearnIQ? Create an account</button><small class="modal-note">Your password is protected using secure one-way hashing. Never share your password.</small></div>';
@@ -488,7 +502,7 @@ async function submitAuth(event) {
 }
 function signOut() {
   sessionStorage.removeItem("learniq-token"); account = null; cloudEnrollments = []; window.__learniqCloudEnrollments = []; window.__learniqWishlist = [];
-  $("#accountButton").textContent = "Sign in";
+  paintAccountAvatars();$("#sidebarAccountName").textContent="Guest learner";$("#sidebarAccountRole").textContent="Learning account";paintRewards(0);
   $("#profileAvatar").textContent="👤";$("#sidebarAvatar").textContent="👤";$("#sidebarAccountName").textContent="Guest learner";$("#sidebarAccountRole").textContent="Learning account";
   const adminNav = document.querySelector('[data-view="admin"]'); if (adminNav) adminNav.remove();
   const instructorNav=document.querySelector('[data-view="instructor"]');if(instructorNav)instructorNav.remove();
@@ -499,7 +513,7 @@ async function refreshCloudData() {
   try {
     const [me, courseResult, progress] = await Promise.all([api("/auth/me"), api("/courses?limit=50"), api("/progress/me")]);
     account = me.user; cloudEnrollments = progress.enrollments; window.__learniqCloudEnrollments = cloudEnrollments; await loadWishlist();
-    $("#accountButton").textContent = "Sign out";
+    paintAccountAvatars();
     $("#profileAvatar").textContent=(account.name||"L").trim().charAt(0).toUpperCase();
     $("#sidebarAvatar").textContent=(account.name||"L").trim().charAt(0).toUpperCase();$("#sidebarAccountName").textContent=account.name||"Learner";$("#sidebarAccountRole").textContent=account.role==="admin"?"Administrator":account.role==="instructor"?"Instructor":"Student";
     if (courseResult.courses.length) courses.splice(0, courses.length, ...courseResult.courses.map(toCourseCard));
