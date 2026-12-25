@@ -493,3 +493,6 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 .lesson-tools-footer small{color:#8d96a7;font-size:10px;line-height:1.5}
 .lesson-tools-footer .primary-btn{padding:10px 15px;font-size:11px;white-space:nowrap}
 @media(max-width:600px){.lesson-tools-heading,.lesson-tools-footer{align-items:flex-start;flex-direction:column}.lesson-tools-footer .primary-btn{width:100%}.learning-main{padding:16px}}
+
+/* Keep all primary navigation in the left sidebar, matching the original layout. */
+.sidebar .side-nav{display:grid;gap:6px;margin:0 0 24px}.sidebar .nav-item{width:100%;min-height:43px}.sidebar .study-card{margin-top:0}.topbar{justify-content:space-between}.topbar .breadcrumb{margin-right:auto}
