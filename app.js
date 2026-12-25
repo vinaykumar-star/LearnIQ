@@ -144,7 +144,7 @@ $("#searchInput").addEventListener("input",()=>{clearTimeout(marketplaceSearchTi
 document.querySelectorAll(".filter-chip").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".filter-chip").forEach(x=>x.classList.remove("selected"));b.classList.add("selected");activeCategory=b.dataset.category;loadMarketplace(1)}));
 $("#continueBtn").addEventListener("click",()=>{const course=courses.find(c=>c.title.toLowerCase().includes("java"))||courses[0];if(course)openCourse(course.id)});$("#modalClose").addEventListener("click",closeModal);$("#lessonModal").addEventListener("click",e=>{if(e.target.id==="lessonModal")closeModal()});
 $("#courseLearningContent").addEventListener("click", async event=>{const lessonButton=event.target.closest("[data-lesson-index]");if(lessonButton){activeLessonIndex=Number(lessonButton.dataset.lessonIndex);const card=courses.find(x=>String(x.id)===String(activeCourse));const lessons=activeCourseDocument?.lessons?.length?activeCourseDocument.lessons:(card?.cloudLessons||[]);renderLearningWorkspace(card,lessons,activeLessonIndex);return;}if(event.target.closest("#completeLesson")){const card=courses.find(x=>String(x.id)===String(activeCourse));const lessons=activeCourseDocument?.lessons?.length?activeCourseDocument.lessons:(card?.cloudLessons||[]);const lesson=lessons[activeLessonIndex];if(!(lesson?.content?.trim()||(lesson?.contentType==="video"&&lesson.videoUrl)||(lesson?.resources||[]).some(item=>item.url)))return;if(getToken()&&lesson._id){try{await api("/progress/complete",{method:"POST",body:JSON.stringify({courseId:activeCourse,lessonId:lesson._id})});await refreshCloudData();}catch(error){toast(error.message);return;}}else{const key=activeCourse+"-"+activeLessonIndex;if(!state.completed.includes(key))state.completed.push(key);persist();}toast("Lesson completed — great work!");renderLearningWorkspace(card,lessons,activeLessonIndex);}});
-document.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>{$("#coursesSection").scrollIntoView({behavior:"smooth"});$("#searchInput").focus()}));
+document.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>{showPage("courses");$("#searchInput").focus({preventScroll:true});}));
 function mountLearningViews(){
  const content=$(".content");
  const overview=document.createElement("div");overview.id="overviewView";overview.className="page-view";
@@ -259,7 +259,8 @@ function addAccountUI() {
   button.id = "accountButton"; button.className = "account-button";
   button.textContent = "Sign in";
   actions.insertBefore(button, actions.firstChild);
-  button.addEventListener("click", () => account ? signOut() : showAuth());\n  $("#profileButton").addEventListener("click",()=>account?showPage("profile"):showAuth());
+  button.addEventListener("click", () => account ? signOut() : showAuth());
+  $("#profileButton").addEventListener("click",()=>account?showPage("profile"):showAuth());
   const auth = document.createElement("div");
   auth.id = "authLayer"; auth.className = "modal-backdrop hidden";
   auth.innerHTML = '<div class="modal auth-modal"><button class="modal-close" id="authClose" aria-label="Close">×</button><div class="eyebrow">WELCOME TO LEARNIQ</div><div class="modal-icon">✦</div><h2 id="authHeading">Welcome back</h2><p id="authHint">Sign in to sync your learning across devices.</p><form id="authForm"><label id="nameField" class="auth-field hidden">Full name<input name="name" minlength="2" maxlength="60" autocomplete="name"></label><label class="auth-field">Email address<input name="email" type="email" required autocomplete="email"></label><label class="auth-field">Password<input name="password" type="password" required minlength="8" autocomplete="current-password"></label><p id="authError" class="auth-error"></p><button class="primary-btn modal-start" type="submit" id="authSubmit">Sign in →</button></form><button class="auth-switch" id="authSwitch">New to LearnIQ? Create an account</button><small class="modal-note">Your account is protected with password hashing and signed sessions.</small></div>';
@@ -314,7 +315,8 @@ async function refreshCloudData() {
   try {
     const [me, courseResult, progress] = await Promise.all([api("/auth/me"), api("/courses?limit=50"), api("/progress/me")]);
     account = me.user; cloudEnrollments = progress.enrollments; window.__learniqCloudEnrollments = cloudEnrollments; await loadWishlist();
-    $("#accountButton").textContent = "Sign out";\n    $("#profileAvatar").textContent=(account.name||"L").trim().charAt(0).toUpperCase();
+    $("#accountButton").textContent = "Sign out";
+    $("#profileAvatar").textContent=(account.name||"L").trim().charAt(0).toUpperCase();
     if (courseResult.courses.length) courses.splice(0, courses.length, ...courseResult.courses.map(toCourseCard));
     const done = cloudEnrollments.reduce((sum, item) => sum + item.completedLessons.length, 0);
     $("#completedCount").textContent = String(done).padStart(2, "0");
