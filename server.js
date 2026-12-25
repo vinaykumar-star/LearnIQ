@@ -1,5 +1,7 @@
 require("dotenv").config();
 const path = require("path");
+const http = require("http");
+const { Server } = require("socket.io");
 const express = require("express");
 const helmet = require("helmet");
 const cors = require("cors");
@@ -8,6 +10,9 @@ const rateLimit = require("express-rate-limit");
 const connectDB = require("./backend/config/db");
 
 const app = express();
+const httpServer = http.createServer(app);
+const io = new Server(httpServer, { cors: { origin: process.env.CLIENT_URL ? process.env.CLIENT_URL.split(",") : false, credentials: true }, transports: ["websocket", "polling"] });
+require("./backend/realtime/arena")(io);
 // Render sits behind one trusted reverse proxy; this lets rate-limit middleware use the client IP safely.
 app.set("trust proxy", 1);
 app.disable("x-powered-by");
@@ -47,7 +52,8 @@ app.use((err, req, res, next) => {
 
 const PORT = process.env.PORT || 5000;
 if (require.main === module) {
-  connectDB().then(() => app.listen(PORT, () => console.log("LearnIQ running on port " + PORT)))
+  connectDB().then(() => httpServer.listen(PORT, () => console.log("LearnIQ running on port " + PORT)))
     .catch(err => { console.error("Database connection failed:", err.message); process.exit(1); });
 }
+app.locals.io = io;
 module.exports = app;
