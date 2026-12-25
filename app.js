@@ -7,10 +7,20 @@ const courses=[
 {id:"python",title:"Python for Problem Solving",category:"Programming",level:"Intermediate",lessons:8,time:"3 hours",icon:"🐍",tone:"pink",description:"Practise core Python concepts through small coding challenges.",lesson:"Python variables and data types"}
 ];
 const state=JSON.parse(localStorage.getItem("learniq-state")||'{"completed":[],"saved":[]}');
-let activeCategory="All",activeCourse="java",marketplacePage=1,marketplacePages=1,marketplaceSearchTimer=null;
+let activeCategory="All",activeCourse="java",marketplacePage=1,marketplacePages=1,marketplaceSearchTimer=null,activeView="overview";
 const $=s=>document.querySelector(s);
 function persist(){localStorage.setItem("learniq-state",JSON.stringify(state));render()}
 function toast(msg){const el=$("#toast");el.textContent=msg;el.classList.add("show");setTimeout(()=>el.classList.remove("show"),2300)}
+function courseArt(course){
+ const title=(course.title||"").toLowerCase(),cat=(course.category||"").toLowerCase();
+ const choices=[
+  [/java|programming|code|python|web development/,"https://images.unsplash.com/photo-1515879218367-8466d910aaa4?auto=format&fit=crop&w=900&q=85","#7864e8"],
+  [/data|analytics|sql|database|statistics/,"https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=900&q=85","#159c9a"],
+  [/design|ui|ux|graphic|3d/,"https://images.unsplash.com/photo-1558655146-d09347e92766?auto=format&fit=crop&w=900&q=85","#e27b9a"],
+  [/cloud|devops|network|cyber|security/,"https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=900&q=85","#3988d8"],
+  [/career|leadership|business|communication|finance/,"https://images.unsplash.com/photo-1521737711867-e3b97375f902?auto=format&fit=crop&w=900&q=85","#e3a34d"]
+ ]; const found=choices.find(x=>x[0].test(title))||choices.find(x=>x[0].test(cat))||choices[0];return {image:found[1],tint:found[2]};
+}
 function render(){
 $("#exploredCount").textContent=String(courses.length).padStart(2,"0");
 const cloudData=window.__learniqCloudEnrollments||[];
@@ -33,7 +43,7 @@ $("#courseGrid").innerHTML=filtered.map(course=>{
  const rating=course.rating?.average||0,count=course.rating?.count||0;
  const ratingLabel=count?rating.toFixed(1)+" ★ · "+count+" review"+(count===1?"":"s"):"New · no reviews";
  const saved=savedIds.some(id=>String(id)===String(course.id));
- return '<article class="course-card"><div class="course-top"><div class="course-icon '+escapeHtml(course.tone||"violet")+'">'+escapeHtml(course.icon||"✦")+'</div><button class="bookmark-btn '+(saved?"saved":"")+'" data-save="'+course.id+'" aria-label="'+(saved?"Remove saved course":"Save course")+'">'+(saved?"♥":"♡")+'</button></div><div class="course-category">'+escapeHtml(String(course.category||"").toUpperCase())+'</div><h3>'+escapeHtml(course.title)+'</h3><p>'+escapeHtml(course.description)+'</p><div class="market-rating"><b>'+(count?rating.toFixed(1)+" ★":"☆")+'</b><span>'+escapeHtml(ratingLabel)+'</span></div>'+(course.instructor?.id?'<button class="market-instructor market-instructor-link" data-instructor-profile="'+course.instructor.id+'">By '+escapeHtml(course.instructor.name)+' · View profile</button>':'<div class="market-instructor">By LearnIQ team</div>')+'<div class="course-bottom"><span>'+escapeHtml(course.level)+' · '+course.lessons+' lessons</span><b>'+escapeHtml(course.time||"Self paced")+'</b></div><button class="course-open" data-details="'+course.id+'">View course details ↗</button><button class="course-start-link" data-open="'+course.id+'">Start learning →</button></article>';
+ return '<article class="course-card course-card-animated"><div class="course-cover" style="--course-tint:'+art.tint+';background-image:linear-gradient(180deg,rgba(13,20,39,.04),rgba(13,20,39,.60)),url(\''+art.image+'\')"><span class="cover-category">'+escapeHtml(String(course.category||"").toUpperCase())+'</span><button class="bookmark-btn '+(saved?"saved":"")+'" data-save="'+course.id+'" aria-label="'+(saved?"Remove saved course":"Save course")+'">'+(saved?"♥":"♡")+'</button><span class="cover-icon">'+escapeHtml(course.icon||"✦")+'</span></div><div class="course-card-body"><div class="course-category">'+escapeHtml(String(course.category||"").toUpperCase())+'</div><h3>'+escapeHtml(course.title)+'</h3><p>'+escapeHtml(course.description)+'</p><div class="market-rating"><b>'+(count?rating.toFixed(1)+" ★":"☆")+'</b><span>'+escapeHtml(ratingLabel)+'</span></div>'+(course.instructor?.id?'<button class="market-instructor market-instructor-link" data-instructor-profile="'+course.instructor.id+'">By '+escapeHtml(course.instructor.name)+' · View profile</button>':'<div class="market-instructor">By LearnIQ team</div>')+'<div class="course-bottom"><span>'+escapeHtml(course.level)+' · '+course.lessons+' lessons</span><b>'+escapeHtml(course.time||"Self paced")+'</b></div><button class="course-open" data-details="'+course.id+'">View course details ↗</button><button class="course-start-link" data-open="'+course.id+'">Start learning →</button></div></article>';
 }).join("");
 $("#emptyState").classList.toggle("hidden",filtered.length>0);
 }
