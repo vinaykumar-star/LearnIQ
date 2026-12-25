@@ -266,12 +266,24 @@ function addAccountUI() {
   $("#profileButton").addEventListener("click",()=>account?showPage("profile"):showAuth());
   const auth = document.createElement("div");
   auth.id = "authLayer"; auth.className = "modal-backdrop hidden";
-  auth.innerHTML = '<div class="modal auth-modal"><button class="modal-close" id="authClose" aria-label="Close">×</button><div class="eyebrow">WELCOME TO LEARNIQ</div><div class="modal-icon">✦</div><h2 id="authHeading">Welcome back</h2><p id="authHint">Sign in to sync your learning across devices.</p><form id="authForm"><label id="nameField" class="auth-field hidden">Full name<input name="name" minlength="2" maxlength="60" autocomplete="name"></label><label class="auth-field">Email address<input name="email" type="email" required autocomplete="email"></label><label class="auth-field">Password<input name="password" type="password" required minlength="8" autocomplete="current-password"></label><p id="authError" class="auth-error"></p><button class="primary-btn modal-start" type="submit" id="authSubmit">Sign in →</button></form><button class="auth-switch" id="authSwitch">New to LearnIQ? Create an account</button><small class="modal-note">Your account is protected with password hashing and signed sessions.</small></div>';
+  auth.innerHTML = '<div class="modal auth-modal auth-modal-premium"><button class="modal-close" id="authClose" aria-label="Close">×</button><div class="auth-brand"><span class="auth-brand-mark">L<span>IQ</span></span><span>Learn<span>IQ</span></span></div><div class="eyebrow">YOUR NEXT CHAPTER STARTS HERE</div><h2 id="authHeading">Welcome back</h2><p id="authHint">Sign in to continue learning and track your progress.</p><form id="authForm"><label id="nameField" class="auth-field hidden">Full name<input name="name" minlength="2" maxlength="60" autocomplete="name" placeholder="Your full name"></label><label class="auth-field">Email address<input name="email" type="email" required autocomplete="email" placeholder="you@example.com"></label><label class="auth-field">Password<span class="auth-password-wrap"><input id="authPassword" name="password" type="password" required minlength="8" autocomplete="current-password" placeholder="At least 8 characters"><button type="button" class="password-toggle" data-toggle-password="authPassword" aria-label="Show password">Show</button></span></label><label id="confirmPasswordField" class="auth-field hidden">Confirm password<span class="auth-password-wrap"><input id="authConfirmPassword" name="confirmPassword" type="password" minlength="8" autocomplete="new-password" placeholder="Re-enter your password"><button type="button" class="password-toggle" data-toggle-password="authConfirmPassword" aria-label="Show password">Show</button></span></label><div id="passwordStrength" class="password-strength hidden"><div><span id="passwordStrengthBar"></span></div><small id="passwordStrengthText">Password strength</small></div><p id="authError" class="auth-error" role="alert"></p><button class="primary-btn modal-start" type="submit" id="authSubmit">Sign in →</button></form><button class="auth-switch" id="authSwitch">New to LearnIQ? Create an account</button><small class="modal-note">Your password is protected using secure one-way hashing. Never share your password.</small></div>';
   document.body.appendChild(auth);
   $("#authClose").addEventListener("click", () => auth.classList.add("hidden"));
   auth.addEventListener("click", e => { if (e.target === auth) auth.classList.add("hidden"); });
   $("#authSwitch").addEventListener("click", () => setAuthMode(authMode === "login" ? "register" : "login"));
   $("#authForm").addEventListener("submit", submitAuth);
+  auth.addEventListener("click", event => {
+    const toggle = event.target.closest("[data-toggle-password]");
+    if (toggle) { const input = document.getElementById(toggle.dataset.togglePassword); const reveal = input.type === "password"; input.type = reveal ? "text" : "password"; toggle.textContent = reveal ? "Hide" : "Show"; toggle.setAttribute("aria-label", reveal ? "Hide password" : "Show password"); }
+  });
+  $("#authPassword").addEventListener("input", updatePasswordStrength);
+}
+function updatePasswordStrength(){
+ const value=$("#authPassword").value;let score=0;
+ if(value.length>=8)score++;if(/[A-Z]/.test(value))score++;if(/[a-z]/.test(value))score++;if(/\\d/.test(value))score++;if(/[^A-Za-z0-9]/.test(value))score++;
+ const labels=["Very weak","Weak","Fair","Good","Strong"];const strength=$("#passwordStrength");
+ $("#passwordStrengthBar").style.width=(score*20)+"%";$("#passwordStrengthBar").dataset.level=String(score);
+ $("#passwordStrengthText").textContent=value?labels[Math.max(0,score-1)]:"Use 8+ characters, mixed case and a number";
 }
 let authMode = "login";
 function setAuthMode(mode) {
@@ -280,7 +292,12 @@ function setAuthMode(mode) {
   $("#authHint").textContent = mode === "login" ? "Sign in to sync your learning across devices." : "Join LearnIQ and keep your progress with you.";
   $("#nameField").classList.toggle("hidden", mode === "login");
   $("#nameField input").required = mode === "register";
-  $("#authSubmit").textContent = mode === "login" ? "Sign in →" : "Create account →";
+  $("#confirmPasswordField").classList.toggle("hidden", mode === "login");
+  $("#authPassword").autocomplete = mode === "login" ? "current-password" : "new-password";
+  $("#authConfirmPassword").required = mode === "register";
+  $("#passwordStrength").classList.toggle("hidden", mode === "login");
+  $("#authForm").reset();
+  $("#authSubmit").textContent = mode === "login" ? "Sign in →" : "Create my account →";
   $("#authSwitch").textContent = mode === "login" ? "New to LearnIQ? Create an account" : "Already registered? Sign in";
   $("#authError").textContent = "";
 }
@@ -291,6 +308,9 @@ async function submitAuth(event) {
   event.preventDefault();
   const form = new FormData(event.currentTarget);
   const payload = Object.fromEntries(form.entries());
+  if (authMode === "register" && payload.password !== payload.confirmPassword) { $("#authError").textContent = "Your passwords do not match."; return; }
+  if (authMode === "register" && !/(?=.*[a-z])(?=.*[A-Z])(?=.*\\d).{8,}/.test(payload.password)) { $("#authError").textContent = "Use at least 8 characters with uppercase, lowercase and a number."; return; }
+  delete payload.confirmPassword;
   $("#authError").textContent = "";
   $("#authSubmit").disabled = true;
   try {
