@@ -33,7 +33,7 @@
   let socket=null,selectedTopic="Java",timerInterval=null,matchActive=false,queued=false,selfId=null;
   const $=id=>document.getElementById(id);
   function showPage(){
-    if(!sessionStorage.getItem("learniq-token")){const signIn=$("accountButton")||$("profileButton");signIn?.click();return;}
+    if(!window.__learniqAuthenticated){const signIn=$("accountButton")||$("profileButton");signIn?.click();return;}
     document.querySelectorAll(".content .page-view").forEach(v=>v.classList.add("hidden"));
     document.querySelectorAll(".content > section").forEach(v=>{if(v!==page&&!v.classList.contains("page-view"))v.classList.add("hidden");});
     page.classList.remove("hidden");item.classList.add("active");nav.querySelectorAll(".nav-item").forEach(n=>{if(n!==item)n.classList.remove("active");});
@@ -43,7 +43,7 @@
   function resetToLobby(){clearInterval(timerInterval);matchActive=false;queued=false;document.getElementById("runnerGame")?.classList.add("hidden");document.getElementById("runnerPromo")?.classList.remove("hidden");$("arenaMatch").classList.add("hidden");$("arenaResult").classList.add("hidden");$("arenaLobby").classList.remove("hidden");$("arenaFindMatch").disabled=false;$("arenaFindMatch").textContent="Find random opponent ↗";}
   function connect(){
     if(socket){socket.disconnect();socket=null;}
-    socket=window.io({auth:{token:sessionStorage.getItem("learniq-token")},transports:["websocket","polling"]});
+    socket=window.io({withCredentials:true,transports:["websocket","polling"]});
     socket.on("connect",()=>{$("arenaStatusTitle").textContent="Ready when you are";$("arenaStatusText").textContent="Connected. Choose a topic and find an opponent.";});
     socket.on("connect_error",e=>{$("arenaStatusTitle").textContent="Connection problem";$("arenaStatusText").textContent=e.message||"Could not connect to the arena.";queued=false;$("arenaFindMatch").disabled=false;});
     socket.on("arena:queued",({topic})=>{queued=true;$("arenaStatusTitle").textContent="Searching for an opponent…";$("arenaStatusText").textContent="Waiting for another learner in "+topic+". Keep this page open."; $("arenaFindMatch").disabled=false;$("arenaFindMatch").textContent="Cancel search";});
@@ -88,5 +88,5 @@
     $("arenaFindMatch").disabled=true;$("arenaStatusTitle").textContent="Joining matchmaking…";$("arenaStatusText").textContent="Looking for another online learner…";socket.emit("arena:queue",{topic:selectedTopic});
   });
   $("arenaPlayAgain").addEventListener("click",resetToLobby);
-  window.addEventListener("storage",e=>{if(e.key==="learniq-token"&&socket){socket.disconnect();socket=null;}});
+  window.addEventListener("learniq:auth-changed",()=>{if(socket){socket.disconnect();socket=null;}if(window.__learniqAuthenticated)connect();});
 })();
