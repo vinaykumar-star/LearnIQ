@@ -8,6 +8,8 @@ const rateLimit = require("express-rate-limit");
 const connectDB = require("./backend/config/db");
 
 const app = express();
+// Render sits behind one trusted reverse proxy; this lets rate-limit middleware use the client IP safely.
+app.set("trust proxy", 1);
 app.disable("x-powered-by");
 app.use(helmet({ contentSecurityPolicy: false }));
 app.use(compression());
