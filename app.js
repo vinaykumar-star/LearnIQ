@@ -149,12 +149,32 @@ function renderBeginnerLesson(raw, course, lesson){
   }
   return '<div class="lesson-rich-content">'+html+'</div>';
 }
+function explainCodeLine(line){
+  const code=line.trim();
+  if(!code)return "A blank line separates parts of the program and makes it easier to read.";
+  if(/^#|^\/\//.test(code))return "This is a comment for humans. The computer does not execute it.";
+  if(/^print\s*\(/.test(code)||/^console\.log\s*\(/.test(code))return "This displays information so the learner can see the result.";
+  if(/^SELECT\b/i.test(code))return "This starts a database query and tells SQL which information to retrieve.";
+  if(/^FROM\b/i.test(code))return "This tells the database which table contains the information.";
+  if(/^WHERE\b/i.test(code))return "This filters the rows so only records matching the condition are returned.";
+  if(/^for\b/.test(code))return "This starts a loop. The indented instructions run once for each item or step.";
+  if(/^while\b/.test(code))return "This repeats the indented instructions while the condition remains true.";
+  if(/^if\b/.test(code)||/^elif\b/.test(code)||/^else\b/.test(code))return "This is a decision. The program chooses which block to run based on a condition.";
+  if(/^def\s|^function\s/.test(code))return "This defines a reusable function. Its body runs when the function is called.";
+  if(/^return\b/.test(code))return "This sends a result back from the function to the code that called it.";
+  if(/^import\b/.test(code))return "This brings in a library so the program can use its ready-made tools.";
+  if(/^class\s/.test(code))return "This defines a class, a blueprint for creating objects with data and behaviour.";
+  if(/^<\w+/.test(code))return "This is an HTML element. It adds a piece of structure or content to the web page.";
+  if(/^[\w$]+\s*=/.test(code)||/^const\s|^let\s|^var\s/.test(code))return "This stores a value in a variable. The name on the left helps us use that value later.";
+  if(/^\}/.test(code)||/^\)/.test(code))return "This closes a code block or expression that was opened earlier.";
+  return "Read this instruction from left to right. It is one step in the program; follow the values from the previous lines to understand its effect.";
+}
 function animateCodeExplanation(button){
   const card=button.closest(".lesson-code-card"),lines=[...card.querySelectorAll(".code-line")],output=card.querySelector(".code-explain");
   if(!lines.length)return;
   if(card._codeTimer){clearInterval(card._codeTimer);card._codeTimer=null;button.textContent="▶ Explain this code";lines.forEach(line=>line.classList.remove("is-active"));output.textContent="Explanation paused. Press play to start again.";return;}
   let current=0;button.textContent="Ⅱ Pause explanation";
-  const explain=()=>{lines.forEach(line=>line.classList.remove("is-active"));const line=lines[current];line.classList.add("is-active");output.textContent="Step "+(current+1)+" of "+lines.length+": "+(line.textContent.replace(/^\d+/,"").trim()||"This line is part of the program.");current++;if(current>=lines.length){clearInterval(card._codeTimer);card._codeTimer=null;button.textContent="↻ Replay explanation";}};
+  const explain=()=>{lines.forEach(line=>line.classList.remove("is-active"));const line=lines[current];line.classList.add("is-active");output.textContent="Step "+(current+1)+" of "+lines.length+": "+explainCodeLine(line.textContent.replace(/^\d+/,"").trim());current++;if(current>=lines.length){clearInterval(card._codeTimer);card._codeTimer=null;button.textContent="↻ Replay explanation";}};
   explain();card._codeTimer=setInterval(explain,1500);
 }
 
