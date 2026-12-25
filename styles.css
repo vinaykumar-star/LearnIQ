@@ -266,3 +266,47 @@
 @media (prefers-reduced-motion: reduce) {
   .sidebar, .toast, .course-card, .primary-btn { transition:none !important; }
 }
+
+
+/* LearnIQ dynamic glass navigation refresh */
+.topbar{position:sticky;top:0;z-index:20;gap:18px;backdrop-filter:blur(18px);background:rgba(255,255,255,.86)}
+.top-nav{position:relative;display:flex;align-items:center;gap:5px;min-width:0;max-width:min(58vw,760px);padding:6px;border:1px solid rgba(255,255,255,.8);border-radius:17px;background:rgba(246,247,253,.72);box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 8px 24px rgba(34,39,68,.07);overflow-x:auto;overflow-y:hidden;scrollbar-width:none;touch-action:pan-x;cursor:grab;user-select:none}
+.top-nav::-webkit-scrollbar{display:none}
+.top-nav:active{cursor:grabbing}
+.top-nav:before{content:"";position:absolute;z-index:0;left:0;top:5px;bottom:5px;width:var(--glass-width,0px);transform:translateX(var(--glass-x,0px));border-radius:12px;background:linear-gradient(135deg,rgba(255,255,255,.96),rgba(237,231,255,.82));border:1px solid rgba(255,255,255,.96);box-shadow:0 5px 18px rgba(91,72,190,.15),inset 0 1px 0 #fff;backdrop-filter:blur(18px);transition:transform .34s cubic-bezier(.2,.8,.2,1),width .34s cubic-bezier(.2,.8,.2,1);pointer-events:none}
+.top-nav .nav-item{position:relative;z-index:1;flex:0 0 auto;white-space:nowrap;padding:10px 13px;border-radius:11px;background:transparent;color:#7c8497;transition:color .25s ease,transform .25s ease}
+.top-nav .nav-item span{font-size:16px;width:18px}
+.top-nav .nav-item.active{background:transparent;color:#654bd7}
+.top-nav .nav-item:hover{background:transparent;color:#654bd7;transform:translateY(-1px)}
+.top-nav .nav-item:active{transform:scale(.96)}
+.top-nav.is-dragging{scroll-behavior:auto}
+.sidebar .side-label-spaced{margin-top:8px}
+.sidebar .study-card{margin-top:10px}
+.sidebar{padding-top:24px}
+.breadcrumb{white-space:nowrap;flex:0 0 auto}
+.top-actions{flex:0 0 auto}
+.account-button{border:1px solid #e8e4fb;background:linear-gradient(135deg,#fff,#f3f0ff);color:#6249d5;border-radius:12px;padding:10px 15px;font-weight:800;box-shadow:0 5px 15px rgba(105,81,215,.09);transition:transform .2s,box-shadow .2s}
+.account-button:hover{transform:translateY(-2px);box-shadow:0 9px 22px rgba(105,81,215,.16)}
+/* More expressive sign-in / create-account experience */
+#authLayer{background:radial-gradient(circle at 18% 18%,rgba(137,113,255,.22),transparent 32%),radial-gradient(circle at 85% 82%,rgba(75,195,166,.14),transparent 30%),rgba(12,18,36,.58);backdrop-filter:blur(14px);padding:18px}
+#authLayer .auth-modal{position:relative;overflow:hidden;border:1px solid rgba(255,255,255,.9);border-radius:27px;background:linear-gradient(145deg,rgba(255,255,255,.99),rgba(248,247,255,.96));box-shadow:0 30px 100px rgba(13,17,42,.3);animation:authRise .55s cubic-bezier(.2,.8,.2,1) both}
+#authLayer .auth-modal:before{content:"";position:absolute;left:-100px;top:-125px;width:260px;height:260px;border-radius:50%;background:radial-gradient(circle,rgba(129,105,255,.18),transparent 68%);pointer-events:none;animation:authGlow 7s ease-in-out infinite alternate}
+#authLayer .auth-modal:after{content:"";position:absolute;right:-120px;bottom:-145px;width:300px;height:300px;border-radius:50%;background:radial-gradient(circle,rgba(80,198,171,.12),transparent 68%);pointer-events:none}
+#authLayer .auth-modal>*{position:relative;z-index:1}
+#authLayer .modal-icon{width:68px;height:68px;margin:22px auto 18px;border-radius:22px;background:linear-gradient(145deg,#f1edff,#e4ddff);color:#7156e8;display:grid;place-items:center;font-size:30px;box-shadow:0 12px 28px rgba(112,86,232,.18);animation:iconFloat 4s ease-in-out infinite}
+#authLayer .auth-modal h2{font:700 31px 'Space Grotesk';letter-spacing:-1px}
+#authLayer .auth-modal>p{font-size:15px}
+#authLayer .auth-field{display:block;text-align:left;color:#505b70;font-weight:700;margin:16px 0 0}
+#authLayer .auth-field input{width:100%;margin-top:9px;padding:15px 16px;border:1px solid #e6e8f1;border-radius:13px;background:rgba(247,249,255,.9);color:#172033;outline:none;transition:border-color .25s,box-shadow .25s,background .25s,transform .25s}
+#authLayer .auth-field input:focus{border-color:#927df1;background:#fff;box-shadow:0 0 0 4px rgba(114,88,232,.13);transform:translateY(-1px)}
+#authLayer .modal-start{width:100%;margin-top:22px;padding:16px;border-radius:13px;font-size:14px;background:linear-gradient(100deg,#7356e8,#8665f4 55%,#6c51dc);background-size:180% 100%;transition:background-position .4s,transform .25s,box-shadow .25s}
+#authLayer .modal-start:hover{background-position:100% 0;transform:translateY(-2px);box-shadow:0 12px 25px rgba(114,88,232,.25)}
+#authLayer .auth-switch{margin-top:17px;font-size:13px}
+#authLayer .modal-note{display:block;margin-top:20px;color:#9aa2b1;line-height:1.5}
+@keyframes authRise{from{opacity:0;transform:translateY(22px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes authGlow{to{transform:translate(65px,45px) scale(1.2)}}
+@keyframes iconFloat{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-5px) rotate(4deg)}}
+@media(max-width:1120px){.topbar{gap:10px;padding-inline:3%}.top-nav{max-width:48vw}.top-nav .nav-item{padding:9px 10px;font-size:11px}.breadcrumb{font-size:11px}}
+@media(max-width:760px){.topbar{height:auto;min-height:68px;flex-wrap:wrap;padding:10px 15px;gap:10px}.breadcrumb{order:1}.menu-btn{display:none}.top-nav{order:3;flex:1 1 100%;max-width:100%;width:100%;justify-content:flex-start;padding:5px;border-radius:14px}.top-nav .nav-item{padding:10px 12px;font-size:12px}.top-actions{margin-left:auto;order:2;gap:8px}.date-label{display:none}.sidebar{display:none}.main{margin-left:0}.content{padding-top:24px}}
+@media(max-width:420px){.topbar{padding:9px 10px}.top-nav{gap:3px}.top-nav .nav-item{padding:9px 10px;font-size:11px}.top-nav .nav-item span{width:15px;font-size:14px}#authLayer .auth-modal{padding:27px 21px;border-radius:22px}#authLayer .auth-modal h2{font-size:27px}}
+@media(prefers-reduced-motion:reduce){.top-nav:before,#authLayer .auth-modal,#authLayer .modal-icon{animation:none;transition:none}}
