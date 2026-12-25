@@ -95,6 +95,8 @@
     }
   }
 
+  window.__askiqCodingContext = () => ({ page: "Coding practice", problem: selected ? { title: selected.title, topic: selected.topic, difficulty: selected.difficulty, statement: selected.statement, constraints: selected.constraints, examples: selected.examples } : null, language: selectedLanguage, code: document.getElementById("practiceCode")?.value || "" });
+
   function renderDetail() {
     const area = document.getElementById("practiceProblemDetail");
     if (!selected) return;
