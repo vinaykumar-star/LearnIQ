@@ -19,7 +19,7 @@ router.get("/", async (req, res, next) => {
     if (req.query.level && req.query.level !== "all") filter.level = String(req.query.level);
     if (req.query.search) {
       const term = String(req.query.search).slice(0, 80).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-      filter.$or = [{ title: { $regex: term, $options: "i" } }, { description: { $regex: term, $options: "i" } }];
+      filter.$or = [{ title: { $regex: term, $options: "i" } }, { description: { $regex: term, $options: "i" } }, { tags: { $regex: term, $options: "i" } }];
     }
     const courses = await Course.find(filter).populate("createdBy", "name headline bio expertise avatarUrl").sort({ createdAt: -1 }).limit(500).lean();
     const ids = courses.map(course => course._id);
@@ -62,15 +62,15 @@ router.get("/:id", async (req, res, next) => {
 });
 router.post("/", protect, adminOnly, async (req, res, next) => {
   try {
-    const { title, description, category, level, duration, icon, lessons, published } = req.body;
+    const { title, description, category, level, duration, icon, imageUrl, tags, lessons, published } = req.body;
     if (!title || !description || !category) return res.status(400).json({ message: "Title, description and category are required." });
-    const course = await Course.create({ title, description, category, level, duration, icon, lessons: Array.isArray(lessons) ? lessons : [], published: published !== false, createdBy: req.user._id });
+    const course = await Course.create({ title, description, category, level, duration, icon, imageUrl, tags: Array.isArray(tags) ? tags.slice(0,20) : [], lessons: Array.isArray(lessons) ? lessons : [], published: published !== false, createdBy: req.user._id });
     res.status(201).json({ course });
   } catch (err) { next(err); }
 });
 router.patch("/:id", protect, adminOnly, async (req, res, next) => {
   try {
-    const allowed = ["title", "description", "category", "level", "duration", "icon", "language", "outcomes", "prerequisites", "lessons", "published"];
+    const allowed = ["title", "description", "category", "level", "duration", "icon", "imageUrl", "tags", "language", "outcomes", "prerequisites", "lessons", "published"];
     const updates = Object.fromEntries(Object.entries(req.body).filter(([key]) => allowed.includes(key)));
     const course = await Course.findByIdAndUpdate(req.params.id, updates, { new: true, runValidators: true });
     if (!course) return res.status(404).json({ message: "Course not found." });

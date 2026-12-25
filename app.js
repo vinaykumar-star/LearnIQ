@@ -19,7 +19,7 @@ function courseArt(course){
   [/design|ui|ux|graphic|3d/,"https://images.unsplash.com/photo-1558655146-d09347e92766?auto=format&fit=crop&w=900&q=85","#e27b9a"],
   [/cloud|devops|network|cyber|security/,"https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=900&q=85","#3988d8"],
   [/career|leadership|business|communication|finance/,"https://images.unsplash.com/photo-1521737711867-e3b97375f902?auto=format&fit=crop&w=900&q=85","#e3a34d"]
- ]; const found=choices.find(x=>x[0].test(title))||choices.find(x=>x[0].test(cat))||choices[0];return {image:found[1],tint:found[2]};
+ ]; const found=choices.find(x=>x[0].test(title))||choices.find(x=>x[0].test(cat))||choices[0];const custom=/^https:\/\//i.test(course.imageUrl||"")?course.imageUrl:found[1];return {image:custom,tint:found[2]};
 }
 function render(){
 $("#exploredCount").textContent=String(courses.length).padStart(2,"0");
@@ -199,7 +199,7 @@ async function api(path, options = {}) {
 }
 function toCourseCard(course,index){
  const tones=["peach","violet","blue","mint","yellow","pink"];
- return {id:course._id,title:course.title,category:course.category,level:course.level,lessons:course.lessons?.length||0,time:course.duration||"Self paced",icon:course.icon||"✦",tone:tones[index%tones.length],description:course.description,lesson:course.lessons?.[0]?.title||"Course introduction",cloudLessons:course.lessons||[],rating:course.rating||{average:0,count:0},instructor:course.instructor||null,enrollmentCount:course.enrollmentCount||0};
+ return {id:course._id,title:course.title,category:course.category,level:course.level,imageUrl:course.imageUrl||"",tags:course.tags||[],lessons:course.lessons?.length||0,time:course.duration||"Self paced",icon:course.icon||"✦",tone:tones[index%tones.length],description:course.description,lesson:course.lessons?.[0]?.title||"Course introduction",cloudLessons:course.lessons||[],rating:course.rating||{average:0,count:0},instructor:course.instructor||null,enrollmentCount:course.enrollmentCount||0};
 }
 async function loadWishlist(){
  if(!getToken()){window.__learniqWishlist=[];return;}
@@ -473,7 +473,7 @@ $("#instructorCourseForm").addEventListener("submit",async event=>{
   let lessons;
   try{lessons=JSON.parse(fd.get("lessons"));if(!Array.isArray(lessons)||!lessons.length)throw new Error();}
   catch(_){$("#instructorFormError").textContent="Lessons must be a valid, non-empty JSON array.";return;}
-  const payload={title:fd.get("title"),description:fd.get("description"),category:fd.get("category"),level:fd.get("level"),duration:fd.get("duration"),language:fd.get("language"),outcomes:String(fd.get("outcomes")||"").split("\n").map(x=>x.trim()).filter(Boolean),prerequisites:String(fd.get("prerequisites")||"").split("\n").map(x=>x.trim()).filter(Boolean),lessons};
+  const payload={title:fd.get("title"),description:fd.get("description"),category:fd.get("category"),level:fd.get("level"),duration:fd.get("duration"),language:fd.get("language"),imageUrl:fd.get("imageUrl"),tags:String(fd.get("tags")||"").split(",").map(x=>x.trim()).filter(Boolean),outcomes:String(fd.get("outcomes")||"").split("\n").map(x=>x.trim()).filter(Boolean),prerequisites:String(fd.get("prerequisites")||"").split("\n").map(x=>x.trim()).filter(Boolean),lessons};
   try{
     await api("/instructor/courses"+(id?"/"+id:""),{method:id?"PATCH":"POST",body:JSON.stringify(payload)});
     form.reset();form.elements.courseId.value="";$("#instructorFormHeading").textContent="Create a course";$("#cancelInstructorEdit").classList.add("hidden");$("#instructorFormError").textContent="";
@@ -489,7 +489,7 @@ $("#instructorCourses").addEventListener("click",async event=>{
   if(edit){
     const course=(window.__instructorCourses||[]).find(x=>x._id===edit.dataset.instructorEdit);if(!course)return;
     const form=$("#instructorCourseForm");form.elements.courseId.value=course._id;form.elements.title.value=course.title;form.elements.description.value=course.description;
-    form.elements.category.value=course.category;form.elements.level.value=course.level;form.elements.duration.value=course.duration||"";form.elements.language.value=course.language||"English";form.elements.outcomes.value=(course.outcomes||[]).join("\n");form.elements.prerequisites.value=(course.prerequisites||[]).join("\n");
+    form.elements.category.value=course.category;form.elements.level.value=course.level;form.elements.duration.value=course.duration||"";form.elements.language.value=course.language||"English";form.elements.imageUrl.value=course.imageUrl||"";form.elements.tags.value=(course.tags||[]).join(", ");form.elements.outcomes.value=(course.outcomes||[]).join("\n");form.elements.prerequisites.value=(course.prerequisites||[]).join("\n");
     form.elements.lessons.value=JSON.stringify(course.lessons,null,2);$("#instructorFormHeading").textContent="Edit course";
     $("#cancelInstructorEdit").classList.remove("hidden");form.scrollIntoView({behavior:"smooth",block:"center"});
   }
