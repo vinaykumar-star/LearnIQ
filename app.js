@@ -496,3 +496,50 @@ document.querySelectorAll("[data-hero-category]").forEach(button => button.addEv
     menu.setAttribute("aria-expanded",String(sidebar.classList.contains("open")));
   });
 })();
+
+
+// Glass navigation: the highlight glides between destinations and the dock can be dragged horizontally.
+(function setupGlassNavigation(){
+  const nav=document.querySelector(".top-nav");
+  if(!nav)return;
+  let activePointer=null,startX=0,lastX=0,moved=false;
+  const items=()=>Array.from(nav.querySelectorAll(".nav-item"));
+  function moveGlass(item){
+    if(!item)return;
+    const navRect=nav.getBoundingClientRect(),itemRect=item.getBoundingClientRect();
+    nav.style.setProperty("--glass-x",(itemRect.left-navRect.left+nav.scrollLeft)+"px");
+    nav.style.setProperty("--glass-width",itemRect.width+"px");
+  }
+  function syncGlass(){moveGlass(nav.querySelector(".nav-item.active")||items()[0]);}
+  nav.addEventListener("pointerdown",event=>{
+    if(event.pointerType==="mouse"&&event.button!==0)return;
+    activePointer=event.pointerId;startX=lastX=event.clientX;moved=false;
+    nav.classList.add("is-dragging");
+    const item=event.target.closest(".nav-item");if(item)moveGlass(item);
+  });
+  nav.addEventListener("pointermove",event=>{
+    if(activePointer!==event.pointerId)return;
+    const delta=event.clientX-lastX;
+    if(Math.abs(event.clientX-startX)>5)moved=true;
+    if(moved){nav.scrollLeft-=delta;const under=document.elementFromPoint(event.clientX,event.clientY)?.closest(".nav-item");if(under&&nav.contains(under))moveGlass(under);}
+    lastX=event.clientX;
+  });
+  function endDrag(event){
+    if(activePointer!==event.pointerId)return;
+    activePointer=null;nav.classList.remove("is-dragging");
+    if(moved){nav.dataset.dragged="true";setTimeout(()=>delete nav.dataset.dragged,80);}
+    syncGlass();
+  }
+  nav.addEventListener("pointerup",endDrag);
+  nav.addEventListener("pointercancel",endDrag);
+  nav.addEventListener("click",event=>{
+    if(nav.dataset.dragged==="true"){event.preventDefault();event.stopImmediatePropagation();return;}
+    const item=event.target.closest(".nav-item");if(item)requestAnimationFrame(()=>moveGlass(item));
+  },true);
+  nav.addEventListener("pointerover",event=>{const item=event.target.closest(".nav-item");if(item&&!activePointer)moveGlass(item);});
+  nav.addEventListener("pointerleave",()=>{if(!activePointer)syncGlass();});
+  nav.addEventListener("focusin",event=>{const item=event.target.closest(".nav-item");if(item)moveGlass(item);});
+  window.addEventListener("resize",syncGlass);
+  if("ResizeObserver"in window)new ResizeObserver(syncGlass).observe(nav);
+  requestAnimationFrame(syncGlass);
+})();
