@@ -27,7 +27,7 @@
       <section class="arena-result hidden" id="arenaResult"><div class="arena-result-icon">🏆</div><span class="arena-kicker">BATTLE COMPLETE</span><h2 id="arenaResultTitle">Well played!</h2><p id="arenaResultText"></p><div id="arenaFinalScores" class="arena-final-scores"></div><button class="arena-primary" id="arenaPlayAgain">Play another battle ↗</button></section>
     </div>`;
   content.appendChild(page);
-  let socket=null,selectedTopic="Java",timerInterval=null,matchActive=false,queued=false;
+  let socket=null,selectedTopic="Java",timerInterval=null,matchActive=false,queued=false,selfId=null;
   const $=id=>document.getElementById(id);
   function showPage(){
     if(!sessionStorage.getItem("learniq-token")){const signIn=$("accountButton")||$("profileButton");signIn?.click();return;}
@@ -45,7 +45,7 @@
     socket.on("connect_error",e=>{$("arenaStatusTitle").textContent="Connection problem";$("arenaStatusText").textContent=e.message||"Could not connect to the arena.";queued=false;$("arenaFindMatch").disabled=false;});
     socket.on("arena:queued",({topic})=>{queued=true;$("arenaStatusTitle").textContent="Searching for an opponent…";$("arenaStatusText").textContent="Waiting for another learner in "+topic+". Keep this page open."; $("arenaFindMatch").disabled=false;$("arenaFindMatch").textContent="Cancel search";});
     socket.on("arena:queue-left",()=>{queued=false;$("arenaStatusTitle").textContent="Search cancelled";$("arenaStatusText").textContent="Choose a topic and try again.";$("arenaFindMatch").textContent="Find random opponent ↗";$("arenaFindMatch").disabled=false;});
-    socket.on("arena:match-found",data=>{queued=false;matchActive=true;$("arenaLobby").classList.add("hidden");$("arenaResult").classList.add("hidden");$("arenaMatch").classList.remove("hidden");$("arenaMatchTopic").textContent=data.topic+" Battle";$("arenaFeedback").textContent="Matched with "+data.opponent+"! Get ready…";});
+    socket.on("arena:match-found",data=>{selfId=data.selfId;queued=false;matchActive=true;$("arenaLobby").classList.add("hidden");$("arenaResult").classList.add("hidden");$("arenaMatch").classList.remove("hidden");$("arenaMatchTopic").textContent=data.topic+" Battle";$("arenaFeedback").textContent="Matched with "+data.opponent+"! Get ready…";});
     socket.on("arena:question",renderQuestion);
     socket.on("arena:answer-locked",({choice})=>{document.querySelectorAll(".arena-option").forEach((b,i)=>{b.disabled=true;if(i===choice)b.classList.add("chosen");});$("arenaFeedback").textContent="Answer locked. Waiting for your opponent…";});
     socket.on("arena:answer-result",showAnswerResult);
@@ -53,7 +53,7 @@
     socket.on("arena:opponent-left",()=>{$("arenaFeedback").textContent="Your opponent disconnected. This battle has ended.";});
     socket.on("arena:error",data=>{$("arenaStatusTitle").textContent="Unable to join";$("arenaStatusText").textContent=data.message||"Please try again.";});
   }
-  function renderScores(scores){$("arenaScoreboard").innerHTML=(scores||[]).map(p=>'<div class="arena-player"><span class="arena-player-avatar">'+esc(p.name.slice(0,1).toUpperCase())+'</span><div><b>'+esc(p.name)+'</b><small>'+(p.id===socket.id?"You":"Rival")+'</small></div><strong>'+p.score+' <small>pts</small></strong></div>').join("");}
+  function renderScores(scores){$("arenaScoreboard").innerHTML=(scores||[]).map(p=>'<div class="arena-player"><span class="arena-player-avatar">'+esc(p.name.slice(0,1).toUpperCase())+'</span><div><b>'+esc(p.name)+'</b><small>'+(p.id===selfId?"You":"Rival")+'</small></div><strong>'+p.score+' <small>pts</small></strong></div>').join("");}
   function renderQuestion(data){
     clearInterval(timerInterval);$("arenaRound").textContent="Question "+data.number+" / "+data.total;$("arenaQuestion").textContent=data.prompt;$("arenaFeedback").textContent="Choose the correct answer before time runs out.";renderScores(data.scores);
     $("arenaOptions").innerHTML=data.options.map((option,i)=>'<button class="arena-option" data-choice="'+i+'"><i>'+String.fromCharCode(65+i)+'</i><span>'+esc(option)+'</span></button>').join("");
@@ -67,7 +67,7 @@
   }
   function showFinished(result){
     clearInterval(timerInterval);matchActive=false;$("arenaMatch").classList.add("hidden");$("arenaLobby").classList.add("hidden");$("arenaResult").classList.remove("hidden");
-    const me=result.players.find(p=>p.id===socket.id)||result.players[0];const rival=result.players.find(p=>p.id!==socket.id)||result.players[1];
+    const me=result.players.find(p=>p.id===selfId)||result.players[0];const rival=result.players.find(p=>p.id!==selfId)||result.players[1];
     const won=result.winner&&result.winner.id===me.id;
     $("arenaResultTitle").textContent=result.isDraw?"It's a draw!":won?"You won the battle!":"Good effort!";
     $("arenaResultText").textContent=result.reason==="opponent-disconnected"?"Your opponent disconnected.":result.isDraw?"You both finished with the same score.":won?"Great work — you topped the scoreboard. Keep practising!":"Your opponent scored higher this time. Review the explanations and challenge again.";
