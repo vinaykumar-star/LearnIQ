@@ -33,11 +33,12 @@
   content.appendChild(page);
 
   const esc = value => String(value ?? "").replace(/[&<>"']/g, ch => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[ch]));
-  const token = () => sessionStorage.getItem("learniq-token");
+  const token=()=>window.__learniqAuthenticated?"cookie-session":null;
+  async function csrfToken(){let t=document.cookie.split("; ").find(x=>x.startsWith("learniq_csrf="))?.split("=").slice(1).join("=");if(!t){await fetch("/api/auth/csrf",{credentials:"same-origin"});t=document.cookie.split("; ").find(x=>x.startsWith("learniq_csrf="))?.split("=").slice(1).join("=");}return decodeURIComponent(t||"");}
   const api = async (path, options = {}) => {
     const headers = { "Content-Type": "application/json", ...(options.headers || {}) };
-    if (token()) headers.Authorization = "Bearer " + token();
-    const response = await fetch("/api/practice" + path, { ...options, headers });
+    const method=String(options.method||"GET").toUpperCase();if(!["GET","HEAD","OPTIONS"].includes(method))headers["X-CSRF-Token"]=await csrfToken();
+    const response=await fetch("/api/practice"+path,{...options,headers,credentials:"same-origin"});
     const data = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(data.message || "Request failed.");
     return data;
@@ -183,6 +184,6 @@
   document.getElementById("authForm")?.addEventListener("submit", () => setTimeout(() => {
     if (token() && !page.classList.contains("hidden")) { loadProblems(); loadHistory(); }
   }, 1200));
-  window.addEventListener("storage", event => { if (event.key === "learniq-token") { problems = []; selected = null; if (!page.classList.contains("hidden")) loadProblems(); } });
+  window.addEventListener("learniq:auth-changed",()=>{problems=[];selected=null;if(!page.classList.contains("hidden")){loadProblems();loadHistory();}});
   document.addEventListener("visibilitychange", () => { if (!document.hidden && !page.classList.contains("hidden") && token() && !problems.length) loadProblems(); });
 })();
