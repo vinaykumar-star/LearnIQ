@@ -164,7 +164,8 @@ function showPage(view){
  if(view==="profile")renderProfileSettings();
  activeView=view;
  const map={overview:"overviewView",dashboard:"dashboardView",courses:"catalogueView",saved:"catalogueView",instructor:"instructorView",profile:"profileView"};
- const activeId=map[view];\n ["overviewView","dashboardView","catalogueView","instructorView","profileView"].forEach(id=>{const el=document.getElementById(id);if(el)el.classList.toggle("hidden",id!==activeId);});
+ const activeId=map[view];
+ ["overviewView","dashboardView","catalogueView","instructorView","profileView"].forEach(id=>{const el=document.getElementById(id);if(el)el.classList.toggle("hidden",id!==activeId);});
  document.querySelectorAll(".top-nav .nav-item").forEach(item=>item.classList.toggle("active",item.dataset.view===view));
  const labels={overview:"Overview",courses:"Explore courses",saved:"My learning",dashboard:"Student dashboard",instructor:"Instructor studio",profile:"Profile settings"};
  $("#crumb").textContent=labels[view]||"Overview";
