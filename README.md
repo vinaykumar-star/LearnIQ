@@ -1,149 +1,231 @@
-# LearnIQ — Full-stack learning platform
+# LearnIQ — Learn. Practise. Grow.
 
-LearnIQ is a responsive learning platform for discovering courses, enrolling in learning paths and tracking lesson progress. This repository contains the frontend and a Node.js/Express REST API backed by MongoDB.
+LearnIQ is a full-stack learning platform that brings course-based learning, coding practice, structured DSA preparation, and interactive learning experiences into one workspace. Learners can explore courses, track progress, practise programming, and build consistent study habits.
 
-## Features
+**Live application:** https://learniq-okfk.onrender.com  
+**Repository:** https://github.com/vinaykumar-star/LearnIQ
 
-### Student
-- Register and sign in with email and password.
-- Browse, search and filter published courses.
-- Enrol in a course and view lesson outlines.
-- Mark lessons complete.
-- Track course enrolments and lesson progress across devices after signing in.
-- Save favourite courses in the browser.
-- Practise Java, Python and JavaScript with coding challenges, sample runs and hidden test evaluation through Judge0.
-- Review saved coding submissions and test results.
+---
 
-### Administrator
-- Role-protected admin dashboard.
-- View student, course and enrolment totals.
-- Create, edit and delete courses.
-- Add lesson outlines and choose category/difficulty.
+## Overview
 
-### Engineering
-- Passwords hashed with bcrypt.
-- Signed JWT authentication and role-based authorization.
-- Request validation, authentication rate limiting, Helmet security headers and bounded JSON request bodies.
-- MongoDB models for users, courses and enrolments.
-- Responsive frontend served by the same Express application.
+Online learning tools often separate courses, coding exercises, and progress tracking. LearnIQ brings these experiences together in one platform:
+
+- Discover courses and follow structured lessons.
+- Track enrolments, lesson completion, and learning progress.
+- Practise programming with automated code evaluation.
+- Follow a dedicated DSA preparation workspace.
+- Learn through interactive coding challenges and a 3D runner experience.
+- Compete in real-time quiz battles in Code Arena.
+- Ask learning questions through the AskIQ assistant.
+
+LearnIQ is built as a portfolio project using a vanilla JavaScript frontend, a Node.js/Express backend, and MongoDB.
+
+## Key features
+
+### Learning platform
+- Account registration and login.
+- Course discovery with search, category, difficulty, rating, and sorting filters.
+- Course details, instructor information, reviews, and wishlists.
+- Course enrolment and lesson-based learning.
+- Saved learning progress, including completed lessons and course progress.
+- Student dashboard with learning activity and assessment summaries.
+
+### Instructor and administration
+- Instructor workspace for managing courses.
+- Create, edit, publish, and manage course content according to account permissions.
+- Instructor profile and course management.
+- Administrative user and role management.
+- Platform overview and learning statistics.
+
+### Coding practice
+- Programming challenges in Java, Python, and JavaScript.
+- Code execution and test evaluation through Judge0.
+- Sample runs and hidden-test submissions.
+- Submission history and results.
+
+### DSA Workspace
+- Dedicated data structures and algorithms learning area.
+- Learning roadmap and problem bank.
+- Coding workspace for practising problems.
+- Progress indicators and solved-problem tracking.
+
+### Code Arena and interactive learning
+- Real-time multiplayer quiz battles using Socket.IO.
+- Topic-based matching, timed questions, scoring, and result summaries.
+- Three-dimensional Code Runner learning game with programming-topic checkpoints.
+- XP rewards and learner ranks to encourage continued practice.
+
+### AskIQ learning assistant
+- In-app assistant for learning questions, course discovery, and coding help.
+- Built-in guidance that reminds learners to verify important information.
+
+### User experience
+- Responsive layouts for desktop and mobile screens.
+- Dark theme by default with a light-theme option.
+- Profile drawer with account, settings, and support navigation.
+- Consistent interface typography and reusable design tokens.
 
 ## Technology stack
-- Frontend: HTML5, CSS3, Vanilla JavaScript
-- Backend: Node.js, Express.js
-- Database: MongoDB with Mongoose
-- Authentication: bcryptjs + JSON Web Tokens
-- Hosting configuration: Render blueprint
 
-## Live application
-[Open LearnIQ](https://learniq-okfk.onrender.com)
+| Area | Technologies |
+| --- | --- |
+| Frontend | HTML5, CSS3, Vanilla JavaScript |
+| Backend | Node.js, Express.js |
+| Database | MongoDB, Mongoose |
+| Authentication | JSON Web Tokens (JWT), bcryptjs |
+| Real-time features | Socket.IO |
+| Code execution | Judge0 |
+| 3D learning experience | Three.js |
+| Security middleware | Helmet, CORS, express-rate-limit |
+| Deployment | Render |
+| Version control | Git, GitHub |
 
-## Application screenshots
+## Architecture
 
-### 1. Welcome and sign-in
-![LearnIQ sign-in screen](docs/screenshots/01-sign-in.webp)
+```text
+Learner / Instructor / Admin
+            |
+            v
+HTML + CSS + Vanilla JavaScript
+            |
+            v
+       Express API
+       /    |     \
+      /     |      \
+ Auth    Courses   Learning Progress
+      \     |      /
+       \    |     /
+        MongoDB + Mongoose
+            |
+    -----------------------
+    |          |          |
+  Judge0   Socket.IO   AskIQ API
+ code run  live arena  assistant
+```
 
-### 2. Student dashboard and homepage
-![LearnIQ student dashboard](docs/screenshots/02-student-dashboard.webp)
-
-### 3. Course marketplace
-![LearnIQ course marketplace](docs/screenshots/03-course-marketplace.webp)
+The browser communicates with the Express application through API routes. MongoDB stores application data such as users, courses, enrolments, progress, quizzes, reviews, wishlists, and coding attempts. Socket.IO supports real-time Code Arena sessions, while Judge0 handles code execution outside the Express process.
 
 ## Run locally
 
-Requirements: Node.js 20+ and a MongoDB database (MongoDB Atlas free cluster is suitable).
+### Prerequisites
+- Node.js 20 or later
+- npm
+- A MongoDB database (a MongoDB Atlas cluster can be used)
+
+### Setup
 
 1. Clone the repository:
-   `git clone https://github.com/vinaykumar-star/LearnIQ.git`
-2. Install packages:
-   `npm install`
-3. Copy `.env.example` to `.env`.
-4. Set `MONGODB_URI` to your MongoDB connection string.
-5. Set `JWT_SECRET` to a long random secret (at least 32 characters).
-6. Set `ADMIN_EMAIL` and a strong `ADMIN_PASSWORD` for the first admin account.
-7. Seed the admin account and sample courses:
-   `npm run seed`
-8. Start the server:
-   `npm run dev`
-9. Open `http://localhost:5000`.
 
-The app needs the backend running. Opening `index.html` directly or hosting it on GitHub Pages will not enable registration, authentication, database-backed courses or cloud progress.
+   ```bash
+   git clone https://github.com/vinaykumar-star/LearnIQ.git
+   cd LearnIQ
+   ```
+
+2. Install dependencies:
+
+   ```bash
+   npm install
+   ```
+
+3. Create a `.env` file in the project root. Use `.env.example` as a template if available.
+
+4. Configure the required environment variables:
+
+   ```env
+   PORT=5000
+   MONGODB_URI=your_mongodb_connection_string
+   JWT_SECRET=your_long_random_secret
+   ADMIN_NAME=LearnIQ Admin
+   ADMIN_EMAIL=admin@example.com
+   ADMIN_PASSWORD=use_a_strong_unique_password
+   ```
+
+5. Seed the initial administrator and sample course data:
+
+   ```bash
+   npm run seed
+   ```
+
+6. Start the development server:
+
+   ```bash
+   npm run dev
+   ```
+
+7. Open http://localhost:5000 in your browser.
+
+Do not open `index.html` directly: the application relies on the Express backend for authentication, database access, and API functionality.
 
 ## Environment variables
 
-| Variable | Purpose |
+| Variable | Description |
 | --- | --- |
-| `PORT` | Server port (default 5000) |
+| `PORT` | HTTP server port (defaults to 5000) |
 | `MONGODB_URI` | MongoDB connection string |
-| `JWT_SECRET` | Secret used to sign authentication tokens |
-| `JWT_EXPIRES_IN` | Token lifetime (default 7d) |
+| `JWT_SECRET` | Secret used to sign JWTs |
+| `JWT_EXPIRES_IN` | Token lifetime (defaults to 7d) |
 | `ADMIN_NAME` | Name for the initial administrator |
 | `ADMIN_EMAIL` | Email for the initial administrator |
 | `ADMIN_PASSWORD` | Strong password for the initial administrator |
-| `CLIENT_URL` | Optional allowed browser origin when frontend is hosted separately |
-| `JUDGE0_API_URL` | Judge0 API base URL (defaults to `https://ce.judge0.com`) |
-| `JUDGE0_RAPIDAPI_KEY` | Optional API key for a hosted Judge0 provider |
-| `JUDGE0_RAPIDAPI_HOST` | Optional RapidAPI host header for a hosted Judge0 provider |
+| `CLIENT_URL` | Optional allowed frontend origin |
+| `JUDGE0_API_URL` | Judge0 API base URL |
+| `JUDGE0_RAPIDAPI_KEY` | Optional key for a hosted Judge0 provider |
+| `JUDGE0_RAPIDAPI_HOST` | Optional RapidAPI host header |
 
-Never commit your real `.env` file or production secrets.
+Keep credentials and production secrets in environment configuration. Never commit a real `.env` file, database password, JWT secret, or API key.
 
-## REST API
+## Useful scripts
 
-| Method | Endpoint | Access | Purpose |
-| --- | --- | --- | --- |
-| POST | `/api/auth/register` | Public | Create student account |
-| POST | `/api/auth/login` | Public | Sign in |
-| GET | `/api/auth/me` | Signed in | Current account |
-| GET | `/api/courses` | Public | List published courses; supports search/category/level |
-| GET | `/api/courses/:id` | Public | Course details |
-| POST | `/api/courses` | Admin | Create course |
-| PATCH | `/api/courses/:id` | Admin | Update course |
-| DELETE | `/api/courses/:id` | Admin | Delete course |
-| POST | `/api/progress/enroll/:courseId` | Signed in | Enrol in course |
-| GET | `/api/progress/me` | Signed in | Read own learning progress |
-| POST | `/api/progress/complete` | Signed in | Complete a lesson |
-| GET | `/api/admin/stats` | Admin | Platform statistics |
-| GET | `/api/admin/users` | Admin | List users |
-| GET | `/api/health` | Public | Health check |
-| GET | `/api/practice/problems` | Signed in | List coding challenges (hidden tests excluded) |
-| POST | `/api/practice/:slug/run` | Signed in | Run sample tests or submit against hidden tests |
-| GET | `/api/practice/attempts` | Signed in | Read recent coding submissions |
+| Command | Purpose |
+| --- | --- |
+| `npm install` | Install project dependencies |
+| `npm run dev` | Start the development server with Nodemon |
+| `npm start` | Start the production server |
+| `npm run seed` | Seed the initial admin and sample data |
+| `npm run check` | Run configured Node.js syntax checks |
 
-For protected endpoints send:
-`Authorization: Bearer <token>`
+## Deployment
 
-## Coding practice runner
+LearnIQ is deployed on Render and uses MongoDB Atlas for cloud database storage.
 
-Student source code is sent from the LearnIQ API to Judge0 for isolated execution; it is never executed inside the Express process. The API uses the public Judge0 CE endpoint by default, which can be rate limited or unavailable. For a production deployment, configure a trusted hosted Judge0 endpoint and keep any API credentials in Render environment variables (never in frontend code). Each authenticated account is rate limited to 8 run/submit requests per minute.
+For your own deployment:
 
-## Deploy to Render + MongoDB Atlas
+1. Create a MongoDB Atlas cluster and database user.
+2. Add the required environment variables to your hosting service.
+3. Connect the GitHub repository to Render.
+4. Configure the build command as `npm install`.
+5. Configure the start command as `npm run seed && npm start`.
+6. Set the health-check path to `/api/health`.
+7. Deploy and verify the application and API health endpoint.
 
-1. Create a free MongoDB Atlas cluster and a database user. Add the Render network access required by your Atlas deployment (for a quick prototype, Atlas documents the broad-access option; tighten it for production).
-2. Copy your Atlas connection string. Replace the username, password and database name correctly.
-3. Sign in to Render and choose **New → Blueprint**. Connect this GitHub repository; Render reads `render.yaml`.
-4. Enter the required `MONGODB_URI`, `ADMIN_EMAIL` and `ADMIN_PASSWORD` values when prompted. Keep these private.
-5. Deploy the service. The configured start command seeds the administrator and sample courses before starting the server. The seed operation is safe to repeat and will not duplicate the sample courses.
-6. Visit the Render service URL. Check `/api/health`, then register a student account and sign in with the admin credentials to open the admin dashboard.
+The live instance is provided as a portfolio demo. Availability may depend on the hosting provider's free-tier limits and external code-execution service availability.
 
-The Render blueprint configures the service but cannot create your external MongoDB account or supply your private credentials. Those steps must be completed in your own accounts.
+## Security and project notes
 
-## Validation
+- Passwords are hashed using bcryptjs.
+- API routes use JWT authentication and role-based authorization where required.
+- Security middleware includes Helmet, CORS configuration, and rate limiting.
+- Coding submissions are sent to Judge0 for execution rather than run directly inside the Express server.
+- The public Judge0 endpoint may be rate limited or temporarily unavailable; a configured hosted provider may be preferable for a more reliable production experience.
+- This is a portfolio project, not a security-audited production learning management system. Review authentication storage, account recovery, monitoring, and operational security before handling real users at scale.
 
-Run:
-`npm run check`
+## Future improvements
 
-This performs Node.js syntax checks on the main server and route files.
+- Secure HttpOnly cookie-based authentication and CSRF protection.
+- Email verification and password recovery.
+- Automated integration and end-to-end testing.
+- More detailed learner analytics and downloadable completion certificates.
+- Richer instructor authoring tools and media management.
+- Improved monitoring, logging, and production-grade code-execution capacity.
 
-## Current MVP limitations / next improvements
-- Lesson content is currently a course outline; a video/content authoring system is not included yet.
-- JWT is held in session storage in this MVP. For a production launch, move authentication to secure, HttpOnly, SameSite cookies with CSRF protection.
-- Add email verification, password reset, audit logs and stronger account recovery.
-- Add pagination, automated integration tests, structured logging and monitoring.
-- Add file/video storage and a richer lesson player.
-- Add course completion certificates and analytics dashboards.
+## Project author
+
+**Vinay Kumar**  
+B.Tech Computer Science student | Full-Stack Development
+
+LearnIQ was developed as a hands-on portfolio project to practise full-stack application development, API integration, database modelling, authentication, real-time communication, and cloud deployment.
 
 ---
-Built by **Vinay Kumar** as a full-stack portfolio project.
 
-
-## Latest platform redesign
-The latest UI refresh applies a consistent responsive design system across the homepage, navigation, course marketplace, student and instructor dashboards, profile/settings, course player, coding practice and Code Arena. It uses a dark-first theme with the existing light-mode preference, Inter interface typography and JetBrains Mono for code.
+If you find a bug or have an idea to improve the platform, feel free to open an issue in the repository.
