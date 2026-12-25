@@ -574,3 +574,26 @@ body.dark-mode{background:#111827;color:#e7eaf4}body.dark-mode .main,body.dark-m
 .learning-reward-strip{width:max-content;max-width:100%;margin:0 0 18px auto;z-index:5}
 #lessonModal.learning-fullscreen .learning-reward-strip{position:sticky;top:0}
 @media(max-width:600px){.learning-reward-strip{margin:0 0 14px auto;height:32px}.learning-reward-strip .reward-track{width:42px}}
+
+
+/* AskIQ AI Answer experience */
+.askiq-panel{width:min(520px,calc(100vw - 28px));height:min(720px,calc(100dvh - 120px));background:var(--surface,#fff);color:var(--text,#20263a)}
+.askiq-messages{gap:14px;padding:14px}
+.askiq-user-message{align-self:flex-end;max-width:88%;padding:11px 15px;border-radius:16px 16px 4px 16px;background:linear-gradient(135deg,#8068f2,#6248d9);color:#fff;font-size:13px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
+.askiq-thinking,.askiq-error{align-self:flex-start;padding:10px 13px;border-radius:12px;background:var(--surface-2,#f3f4f8);color:var(--muted,#788197);font-size:12px}
+.askiq-answer-card{width:100%;padding:14px;border:1px solid var(--border,#e8e9f1);border-radius:16px;background:var(--surface,#fff);color:var(--text,#273047);box-shadow:0 5px 20px #1b24400a;animation:askiq-rise .28s ease both}
+@keyframes askiq-rise{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+.askiq-answer-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:11px}
+.askiq-answer-label{font-size:11px;font-weight:800;letter-spacing:.04em;color:#8068e8}.askiq-answer-status{font-size:10px;color:#8992a5}
+.askiq-source-grid{display:flex;gap:8px;overflow-x:auto;padding:2px 1px 10px;margin-bottom:7px}
+.askiq-source-card{position:relative;display:flex;flex:0 0 190px;flex-direction:column;align-items:flex-start;gap:4px;padding:10px;border:1px solid var(--border,#e6e8f0);border-radius:11px;background:var(--surface-2,#f8f8fc);text-align:left;color:var(--text,#263047);cursor:pointer}
+.askiq-source-number{position:absolute;right:9px;top:8px;display:grid;place-items:center;width:20px;height:20px;border-radius:7px;background:#eeeaff;color:#7056df;font-size:10px;font-weight:800}
+.askiq-source-copy{font-size:9px;color:#826de4;font-weight:800;text-transform:uppercase;letter-spacing:.06em}.askiq-source-card strong{font-size:11px;max-width:145px}.askiq-source-card small{font-size:9px;line-height:1.4;color:var(--muted,#8790a2);max-width:160px}
+.askiq-answer-body{font-size:12px;line-height:1.75;overflow-wrap:anywhere}.askiq-answer-paragraph{margin:0 0 9px}.askiq-answer-paragraph:last-child{margin-bottom:0}.askiq-answer-list{margin:0 0 10px;padding-left:19px}.askiq-answer-list li{padding-left:3px;margin:3px 0}
+.askiq-cite-chip{display:inline-grid;place-items:center;vertical-align:middle;margin:0 2px;width:17px;height:17px;border:0;border-radius:6px;background:#eeeaff;color:#7056df;font-size:9px;font-weight:800;cursor:pointer}
+.askiq-source-preview{position:relative;margin:6px 0 9px;padding:10px 12px;border:1px solid #cfc5ff;border-radius:10px;background:var(--surface-2,#f8f7ff);font-size:11px;box-shadow:0 8px 22px #34276b12}.askiq-source-preview p{margin:5px 0;color:var(--muted,#758097);line-height:1.5}.askiq-source-preview a{color:#735ce0;font-weight:700}
+.askiq-answer-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:13px;padding-top:10px;border-top:1px solid var(--border,#ececf2)}.askiq-answer-actions button,.askiq-feedback-reasons button{border:1px solid var(--border,#e7e8ef);border-radius:8px;padding:6px 9px;background:var(--surface,#fff);color:var(--muted,#667087);font-size:10px;cursor:pointer}.askiq-answer-actions button:hover,.askiq-feedback-reasons button:hover{border-color:#b9adff;color:#7056df}.askiq-answer-actions button:disabled{opacity:.55}
+.askiq-feedback-reasons{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}.askiq-feedback-note{font-size:10px;color:#269b75;align-self:center}
+.askiq-followups{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;padding-top:10px;border-top:1px solid var(--border,#ececf2)}.askiq-followup-label{width:100%;font-size:10px;font-weight:800;color:var(--muted,#8790a2)}.askiq-followups button{border:1px solid #e4defe;border-radius:999px;padding:6px 9px;background:#f8f6ff;color:#6e58d0;font-size:10px;text-align:left;cursor:pointer}
+@media(prefers-reduced-motion:reduce){.askiq-answer-card{animation:none}.askiq-answer-body *{animation:none!important}}
+@media(max-width:600px){.askiq-panel{width:calc(100vw - 20px);height:min(720px,calc(100dvh - 95px))}.askiq-source-card{flex-basis:170px}}
