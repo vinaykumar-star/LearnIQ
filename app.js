@@ -503,6 +503,7 @@ async function submitAuth(event) {
   try {
     const result = await api("/auth/" + authMode, { method: "POST", body: JSON.stringify(payload) });
     window.__learniqAuthenticated = true;
+    window.dispatchEvent(new CustomEvent("learniq:auth-changed"));
     account = result.user;
     $("#authLayer").classList.add("hidden");
     await refreshCloudData();
@@ -512,7 +513,7 @@ async function submitAuth(event) {
 }
 async function signOut() {
   try{const csrf=await ensureCsrf();await fetch(API+"/auth/logout",{method:"POST",headers:{"X-CSRF-Token":csrf},credentials:"same-origin"});}catch(_){}
-  window.__learniqAuthenticated=false;account = null; cloudEnrollments = []; window.__learniqCloudEnrollments = []; window.__learniqWishlist = [];
+  window.__learniqAuthenticated=false;window.dispatchEvent(new CustomEvent("learniq:auth-changed"));account = null; cloudEnrollments = []; window.__learniqCloudEnrollments = []; window.__learniqWishlist = [];
   paintAccountAvatars();$("#sidebarAccountName").textContent="Guest learner";$("#sidebarAccountRole").textContent="Learning account";paintRewards(0);
   const adminNav = document.querySelector('[data-view="admin"]'); if (adminNav) adminNav.remove();
   const instructorNav=document.querySelector('[data-view="instructor"]');if(instructorNav)instructorNav.remove();
