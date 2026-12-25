@@ -2,10 +2,12 @@ const mongoose = require("mongoose");
 const courseSchema = new mongoose.Schema({
   title: { type: String, required: true, trim: true, maxlength: 100 },
   description: { type: String, required: true, trim: true, maxlength: 1000 },
-  category: { type: String, required: true, enum: ["Programming", "Data", "Career", "Design", "Cloud"] },
+  category: { type: String, required: true, enum: ["Programming", "Data", "AI", "Business", "Career", "Design", "Marketing", "Finance", "Technology", "Cloud", "Personal Development", "Academics"] },
   level: { type: String, enum: ["Beginner", "Intermediate", "Advanced"], default: "Beginner" },
   duration: { type: String, default: "Self paced", maxlength: 40 },
   icon: { type: String, default: "✦", maxlength: 8 },
+  imageUrl: { type: String, default: "", maxlength: 1000 },
+  tags: [{ type: String, trim: true, maxlength: 40 }],
   language: { type: String, default: "English", maxlength: 40 },
   outcomes: [{ type: String, trim: true, maxlength: 240 }],
   prerequisites: [{ type: String, trim: true, maxlength: 240 }],
