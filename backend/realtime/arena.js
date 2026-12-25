@@ -88,6 +88,7 @@ module.exports = function attachArena(io) {
     if (match.index >= match.questions.length) return finish(match);
     match.answers.clear();
     const question = match.questions[match.index];
+    match.questionStartedAt = Date.now();
     const payload = publicQuestion(question, match.index, match.questions.length);
     for (const player of match.players) io.to(player.socketId).emit("arena:question", { ...payload, duration: 15, scores: match.players.map(p => ({ id:p.id,name:p.name,score:p.score })) });
     match.timer = setTimeout(() => revealQuestion(match), 15000);
@@ -115,7 +116,7 @@ module.exports = function attachArena(io) {
     for (const player of match.players) active.set(player.id, match);
     for (const player of match.players) {
       io.to(player.socketId).emit("arena:match-found", {
-        topic, opponent: match.players.find(p => p.id !== player.id).name,
+        topic, selfId: player.id, opponent: match.players.find(p => p.id !== player.id).name,
         totalQuestions: questions.length, secondsPerQuestion: 15
       });
     }
@@ -175,12 +176,5 @@ module.exports = function attachArena(io) {
     });
   });
 
-  // Expose only a public topic list; answer keys remain server-side.
-  io.on("connection", socket => socket.emit("arena:topics", TOPICS));
-  const originalShowQuestion = showQuestion;
-  // Track each question's start time for the speed bonus.
-  io.on("connection", socket => socket.on("arena:queue", () => {
-    const match = active.get(socket.data.user.id);
-    if (match) match.questionStartedAt = Date.now();
-  }));
+  // Question answer keys stay on the server; only prompts and options are sent to clients.
 };
