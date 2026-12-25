@@ -143,3 +143,7 @@ This performs Node.js syntax checks on the main server and route files.
 
 ---
 Built by **Vinay Kumar** as a full-stack portfolio project.
+
+
+## Latest platform redesign
+The latest UI refresh applies a consistent responsive design system across the homepage, navigation, course marketplace, student and instructor dashboards, profile/settings, course player, coding practice and Code Arena. It uses a dark-first theme with the existing light-mode preference, Inter interface typography and JetBrains Mono for code.
