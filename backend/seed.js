@@ -102,7 +102,7 @@ body {
 A selector chooses elements. A declaration contains a property and value. The cascade decides which matching rule wins, based on origin, importance, specificity and source order.
 
 ## The box model
-Every element is a box made of content, padding, border and margin. Use `box-sizing: border-box;` to make declared width include padding and border.
+Every element is a box made of content, padding, border and margin. Use box-sizing: border-box; to make declared width include padding and border.
 
 ## Flexbox
 Flexbox is useful for arranging items along one axis:
@@ -150,7 +150,7 @@ Use const when you do not reassign a variable and let when reassignment is neede
 ```js
 function completionMessage(done, total) {
   if (total === 0) return "No lessons yet";
-  return `Completed ${done} of ${total}`;
+  return "Completed " + done + " of " + total;
 }
 for (let i = 1; i <= 3; i++) {
   console.log(i);
@@ -567,7 +567,7 @@ is_enrolled = True  # bool
 Python is dynamically typed: a variable name can refer to values of different types at different times. Use meaningful names and follow snake_case for variables and functions.
 
 ## Collections
-A list is ordered and mutable: `scores = [70, 85, 92]`. A tuple is ordered and immutable: `point = (3, 4)`. A set stores unique values. A dictionary stores key-value pairs: `student = {"name": "Mira", "age": 20}`.
+A list is ordered and mutable: scores = [70, 85, 92]. A tuple is ordered and immutable: point = (3, 4). A set stores unique values. A dictionary stores key-value pairs: student = {"name": "Mira", "age": 20}.
 
 ## Input and conversion
 ```python
@@ -635,7 +635,7 @@ print(calculate_average(scores))
 Parameters are inputs to a function. return sends a result back to the caller. A function that reaches the end without return produces None.
 
 ## Strings
-Strings are immutable sequences of characters. Useful operations include lower(), upper(), strip(), split(), join() and replace(). Indexing starts at zero; negative indices count from the end. Slicing uses `text[start:stop]`, with stop excluded.
+Strings are immutable sequences of characters. Useful operations include lower(), upper(), strip(), split(), join() and replace(). Indexing starts at zero; negative indices count from the end. Slicing uses text[start:stop], with stop excluded.
 
 ## Lists
 Lists support append(), extend(), pop() and sort(). List comprehensions create lists concisely:
