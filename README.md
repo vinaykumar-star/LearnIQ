@@ -111,7 +111,11 @@ Never commit your real `.env` file or production secrets.
 For protected endpoints send:
 `Authorization: Bearer <token>`
 
-## Coding practice runner\n\nStudent source code is sent from the LearnIQ API to Judge0 for isolated execution; it is never executed inside the Express process. The API uses the public Judge0 CE endpoint by default, which can be rate limited or unavailable. For a production deployment, configure a trusted hosted Judge0 endpoint and keep any API credentials in Render environment variables (never in frontend code). Each authenticated account is rate limited to 8 run/submit requests per minute.\n\n## Deploy to Render + MongoDB Atlas
+## Coding practice runner
+
+Student source code is sent from the LearnIQ API to Judge0 for isolated execution; it is never executed inside the Express process. The API uses the public Judge0 CE endpoint by default, which can be rate limited or unavailable. For a production deployment, configure a trusted hosted Judge0 endpoint and keep any API credentials in Render environment variables (never in frontend code). Each authenticated account is rate limited to 8 run/submit requests per minute.
+
+## Deploy to Render + MongoDB Atlas
 
 1. Create a free MongoDB Atlas cluster and a database user. Add the Render network access required by your Atlas deployment (for a quick prototype, Atlas documents the broad-access option; tighten it for production).
 2. Copy your Atlas connection string. Replace the username, password and database name correctly.
