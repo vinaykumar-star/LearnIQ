@@ -315,7 +315,7 @@ async function refreshCloudData() {
     const [me, courseResult, progress] = await Promise.all([api("/auth/me"), api("/courses?limit=50"), api("/progress/me")]);
     account = me.user; cloudEnrollments = progress.enrollments; window.__learniqCloudEnrollments = cloudEnrollments; await loadWishlist();
     $("#accountButton").textContent = "Sign out";
-    $("#profileAvatar").textContent=(account.name||"L").trim().charAt(0).toUpperCase();
+    $("#profileAvatar").textContent=(account.name||"L").trim().charAt(0).toUpperCase();\n    $("#sidebarAvatar").textContent=(account.name||"L").trim().charAt(0).toUpperCase();$("#sidebarAccountName").textContent=account.name||"Learner";$("#sidebarAccountRole").textContent=account.role==="admin"?"Administrator":account.role==="instructor"?"Instructor":"Student";
     if (courseResult.courses.length) courses.splice(0, courses.length, ...courseResult.courses.map(toCourseCard));
     const done = cloudEnrollments.reduce((sum, item) => sum + item.completedLessons.length, 0);
     $("#completedCount").textContent = String(done).padStart(2, "0");
