@@ -167,7 +167,7 @@ function showPage(view){
  const labels={overview:"Overview",courses:"Explore courses",saved:"My learning",dashboard:"Student dashboard",instructor:"Instructor studio",profile:"Profile settings"};
  $("#crumb").textContent=labels[view]||"Overview";
  if(view==="courses"||view==="saved"){ $("#courseHeading").textContent=view==="saved"?"Your saved courses":"Explore learning paths"; loadMarketplace(1); }
- if(view==="dashboard")loadStudentDashboard();
+ if(view==="dashboard")renderStudentDashboard();
  if(view==="instructor")loadInstructorStudio();
  window.scrollTo({top:0,behavior:"smooth"});
 }
@@ -243,13 +243,23 @@ async function loadMarketplace(page=1){
  }catch(_){render();/* Keep the local browse catalogue if the API is unavailable. */}
 }
 
+async function renderProfileSettings(){
+ const host=$("#profileView");
+ if(!account){host.innerHTML='<div class="profile-empty"><h2>Your learning profile</h2><p>Sign in to manage your profile and education details.</p><button class="primary-btn" id="profileSignIn">Sign in →</button></div>';$("#profileSignIn").onclick=showAuth;return;}
+ host.innerHTML='<div class="profile-page-head"><span class="eyebrow">YOUR LEARNIQ ACCOUNT</span><h1>Profile & settings</h1><p>Keep your personal and education details up to date. Your email address cannot be changed here.</p></div><form id="learnerProfileForm" class="learner-profile-form"><section class="profile-panel"><div class="profile-panel-heading"><span class="profile-avatar profile-avatar-large">'+escapeHtml((account.name||"L").charAt(0).toUpperCase())+'</span><div><h2>Personal information</h2><p>How your learning account identifies you.</p></div></div><div class="profile-fields"><label>Full name<input name="name" required minlength="2" maxlength="60"></label><label>Email address<input name="email" type="email" readonly></label><label>Phone number<input name="phone" type="tel" maxlength="25" placeholder="Optional"></label><label>Location<input name="location" maxlength="100" placeholder="City, country"></label><label class="profile-wide">Profile photo URL<input name="avatarUrl" type="url" maxlength="1000" placeholder="https://..."></label><label class="profile-wide">About me<textarea name="bio" maxlength="800" placeholder="Tell us a little about yourself"></textarea></label></div></section><section class="profile-panel"><div class="profile-panel-heading"><span class="profile-panel-icon">🎓</span><div><h2>Education details</h2><p>Help us recommend learning paths that match your background.</p></div></div><div class="profile-fields"><label>Education level<select name="educationLevel"><option value="">Select education</option><option>High School</option><option>Diploma</option><option>Bachelor’s degree</option><option>Master’s degree</option><option>Doctorate</option><option>Other</option></select></label><label>Institution / College<input name="institution" maxlength="120" placeholder="College or university"></label><label>Degree / Qualification<input name="degree" maxlength="100" placeholder="e.g. B.Tech"></label><label>Field of study<input name="fieldOfStudy" maxlength="100" placeholder="e.g. Computer Science"></label><label>Graduation year<input name="graduationYear" type="number" min="1950" max="2100" placeholder="e.g. 2028"></label><label>Current skill level<select name="experienceLevel"><option value="">Choose level</option><option>Beginner</option><option>Intermediate</option><option>Advanced</option></select></label><label class="profile-wide">Learning goals <small>Separate goals with commas.</small><input name="learningGoals" maxlength="600" placeholder="e.g. Learn Java, Get an internship, Improve communication"></label></div></section><div class="profile-actions"><span id="profileSaveMessage" role="status"></span><button class="primary-btn" type="submit">Save profile changes →</button><button class="profile-signout" type="button" id="profileSignOut">Sign out</button></div></form>';
+ const form=$("#learnerProfileForm");
+ ["name","email","phone","location","avatarUrl","bio","educationLevel","institution","degree","fieldOfStudy","graduationYear","experienceLevel"].forEach(key=>{if(form.elements[key])form.elements[key].value=account[key]??"";});
+ form.elements.learningGoals.value=(account.learningGoals||[]).join(", ");
+ form.addEventListener("submit",async event=>{event.preventDefault();const data=Object.fromEntries(new FormData(form).entries());data.learningGoals=data.learningGoals.split(",").map(x=>x.trim()).filter(Boolean);data.graduationYear=data.graduationYear?Number(data.graduationYear):null;delete data.email;const save=form.querySelector('[type="submit"]');save.disabled=true;try{const result=await api("/auth/profile",{method:"PATCH",body:JSON.stringify(data)});account={...account,...result.user};$("#profileSaveMessage").textContent="Profile saved successfully.";$("#profileAvatar").textContent=(account.name||"L").charAt(0).toUpperCase();toast("Profile updated.");}catch(error){$("#profileSaveMessage").textContent=error.message;}finally{save.disabled=false;}});
+ $("#profileSignOut").addEventListener("click",signOut);
+}
 function addAccountUI() {
   const actions = document.querySelector(".top-actions");
   const button = document.createElement("button");
   button.id = "accountButton"; button.className = "account-button";
   button.textContent = "Sign in";
   actions.insertBefore(button, actions.firstChild);
-  button.addEventListener("click", () => account ? showAccountMenu() : showAuth());\n  $("#profileButton").addEventListener("click",()=>account?showPage("profile"):showAuth());
+  button.addEventListener("click", () => account ? signOut() : showAuth());\n  $("#profileButton").addEventListener("click",()=>account?showPage("profile"):showAuth());
   const auth = document.createElement("div");
   auth.id = "authLayer"; auth.className = "modal-backdrop hidden";
   auth.innerHTML = '<div class="modal auth-modal"><button class="modal-close" id="authClose" aria-label="Close">×</button><div class="eyebrow">WELCOME TO LEARNIQ</div><div class="modal-icon">✦</div><h2 id="authHeading">Welcome back</h2><p id="authHint">Sign in to sync your learning across devices.</p><form id="authForm"><label id="nameField" class="auth-field hidden">Full name<input name="name" minlength="2" maxlength="60" autocomplete="name"></label><label class="auth-field">Email address<input name="email" type="email" required autocomplete="email"></label><label class="auth-field">Password<input name="password" type="password" required minlength="8" autocomplete="current-password"></label><p id="authError" class="auth-error"></p><button class="primary-btn modal-start" type="submit" id="authSubmit">Sign in →</button></form><button class="auth-switch" id="authSwitch">New to LearnIQ? Create an account</button><small class="modal-note">Your account is protected with password hashing and signed sessions.</small></div>';
@@ -304,7 +314,7 @@ async function refreshCloudData() {
   try {
     const [me, courseResult, progress] = await Promise.all([api("/auth/me"), api("/courses?limit=50"), api("/progress/me")]);
     account = me.user; cloudEnrollments = progress.enrollments; window.__learniqCloudEnrollments = cloudEnrollments; await loadWishlist();
-    $("#accountButton").textContent = account.name.split(" ")[0];
+    $("#accountButton").textContent = "Sign out";\n    $("#profileAvatar").textContent=(account.name||"L").trim().charAt(0).toUpperCase();
     if (courseResult.courses.length) courses.splice(0, courses.length, ...courseResult.courses.map(toCourseCard));
     const done = cloudEnrollments.reduce((sum, item) => sum + item.completedLessons.length, 0);
     $("#completedCount").textContent = String(done).padStart(2, "0");
@@ -315,7 +325,7 @@ async function refreshCloudData() {
       studio.innerHTML = "<span>✎</span> Instructor studio"; nav.appendChild(studio);
     }
     if (account.role === "admin" && !document.querySelector('[data-view="admin"]')) {
-      const nav = document.querySelector(".side-nav");
+      const nav = document.querySelector(".top-nav");
       const admin = document.createElement("button"); admin.className = "nav-item"; admin.dataset.view = "admin";
       admin.innerHTML = "<span>⚙</span> Admin dashboard"; nav.appendChild(admin);
     }
