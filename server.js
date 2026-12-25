@@ -21,6 +21,7 @@ app.use("/api/reviews", require("./backend/routes/reviews"));
 app.use("/api/wishlist", require("./backend/routes/wishlist"));
 app.use("/api/progress", require("./backend/routes/progress"));
 app.use("/api/quizzes", require("./backend/routes/quizzes"));
+app.use("/api/practice", require("./backend/routes/practice"));
 app.use("/api/admin", require("./backend/routes/admin"));
 app.use("/api/instructor", require("./backend/routes/instructor"));
 app.use("/api/instructors", require("./backend/routes/instructors"));

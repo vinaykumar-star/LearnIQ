@@ -11,6 +11,8 @@ LearnIQ is a responsive learning platform for discovering courses, enrolling in 
 - Mark lessons complete.
 - Track course enrolments and lesson progress across devices after signing in.
 - Save favourite courses in the browser.
+- Practise Java, Python and JavaScript with coding challenges, sample runs and hidden test evaluation through Judge0.
+- Review saved coding submissions and test results.
 
 ### Administrator
 - Role-protected admin dashboard.
@@ -78,6 +80,9 @@ The app needs the backend running. Opening `index.html` directly or hosting it o
 | `ADMIN_EMAIL` | Email for the initial administrator |
 | `ADMIN_PASSWORD` | Strong password for the initial administrator |
 | `CLIENT_URL` | Optional allowed browser origin when frontend is hosted separately |
+| `JUDGE0_API_URL` | Judge0 API base URL (defaults to `https://ce.judge0.com`) |
+| `JUDGE0_RAPIDAPI_KEY` | Optional API key for a hosted Judge0 provider |
+| `JUDGE0_RAPIDAPI_HOST` | Optional RapidAPI host header for a hosted Judge0 provider |
 
 Never commit your real `.env` file or production secrets.
 
@@ -99,9 +104,16 @@ Never commit your real `.env` file or production secrets.
 | GET | `/api/admin/stats` | Admin | Platform statistics |
 | GET | `/api/admin/users` | Admin | List users |
 | GET | `/api/health` | Public | Health check |
+| GET | `/api/practice/problems` | Signed in | List coding challenges (hidden tests excluded) |
+| POST | `/api/practice/:slug/run` | Signed in | Run sample tests or submit against hidden tests |
+| GET | `/api/practice/attempts` | Signed in | Read recent coding submissions |
 
 For protected endpoints send:
 `Authorization: Bearer <token>`
+
+## Coding practice runner
+
+Student source code is sent from the LearnIQ API to Judge0 for isolated execution; it is never executed inside the Express process. The API uses the public Judge0 CE endpoint by default, which can be rate limited or unavailable. For a production deployment, configure a trusted hosted Judge0 endpoint and keep any API credentials in Render environment variables (never in frontend code). Each authenticated account is rate limited to 8 run/submit requests per minute.
 
 ## Deploy to Render + MongoDB Atlas
 
