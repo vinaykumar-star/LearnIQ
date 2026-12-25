@@ -74,6 +74,7 @@ async function openCourse(id){
   if(lessons[activeLessonIndex]?._id)await saveLessonState(lessons[activeLessonIndex],{});
   renderLearningWorkspace(card,lessons,activeLessonIndex);
   $("#lessonModal").classList.remove("hidden");
+  enterLearningFullscreen();
 }
 function lessonStateFor(lesson){
   return activeLessonStates.find(item=>String(item.lesson?._id||item.lesson)===String(lesson?._id))||{};
@@ -94,6 +95,89 @@ async function saveLessonState(lesson,patch={}){
   try{localStorage.setItem("learniq-lesson-state-"+activeCourse,JSON.stringify({lastLesson:activeLastLesson,lessonStates:activeLessonStates}));}catch(_){}
   return true;
 }
+
+// Immersive lesson player helpers
+function enterLearningFullscreen(){
+  const modal=$("#lessonModal");
+  modal.classList.add("learning-fullscreen");
+  document.body.classList.add("learning-mode");
+  if(modal.requestFullscreen) modal.requestFullscreen().catch(()=>{});
+}
+function exitLearningFullscreen(){
+  const modal=$("#lessonModal");
+  modal.classList.remove("learning-fullscreen");
+  document.body.classList.remove("learning-mode");
+  if(document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(()=>{});
+}
+document.addEventListener("fullscreenchange",()=>{
+  if(!document.fullscreenElement && !$("#lessonModal").classList.contains("hidden")){
+    $("#lessonModal").classList.add("learning-fullscreen");
+  }
+});
+function lessonIllustration(course, lesson){
+  const text=((course.title||"")+" "+(lesson.title||"")+" "+(lesson.description||"")).toLowerCase();
+  if(/sql|database|query|table/.test(text)) return {src:"https://images.unsplash.com/photo-1544383835-bda2bc66a55d?auto=format&fit=crop&w=1200&q=85",alt:"Database tables and data visualisation"};
+  if(/data|analytic|statistics|chart/.test(text)) return {src:"https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=1200&q=85",alt:"Data analytics dashboard"};
+  if(/career|resume|interview|professional/.test(text)) return {src:"https://images.unsplash.com/photo-1521737711867-e3b97375f902?auto=format&fit=crop&w=1200&q=85",alt:"People collaborating on professional work"};
+  if(/python/.test(text)) return {src:"https://images.unsplash.com/photo-1526379095098-d400fd0bf935?auto=format&fit=crop&w=1200&q=85",alt:"Programming code on a screen"};
+  if(/html|css|web|browser|javascript/.test(text)) return {src:"https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=1200&q=85",alt:"Web developer working at a computer"};
+  return {src:"https://images.unsplash.com/photo-1515879218367-8466d910aaa4?auto=format&fit=crop&w=1200&q=85",alt:"Programming workspace"};
+}
+function renderBeginnerLesson(raw, course, lesson){
+  const image=lessonIllustration(course,lesson);
+  const source=String(raw).replace(/\r/g,"").replace(/~~~(\w*)\n([\s\S]*?)~~~/g,(_,lang,code)=>"\n@@CODE"+btoa(unescape(encodeURIComponent(JSON.stringify({lang,code}))))+"CODE@@\n");
+  const blocks=source.split(/\n{2,}/);
+  let html='<figure class="lesson-visual"><img src="'+image.src+'" alt="'+escapeHtml(image.alt)+'" loading="lazy"><figcaption>Visual guide · '+escapeHtml(course.title)+'</figcaption></figure><div class="lesson-friendly-note"><b>🌱 Start with the simple idea</b><span>Read one section at a time. Try the examples yourself, and use AskIQ whenever you get stuck.</span></div>';
+  for(const block of blocks){
+    const trimmed=block.trim(); if(!trimmed) continue;
+    if(trimmed.startsWith("@@CODE")&&trimmed.endsWith("CODE@@")){
+      try{
+        const encoded=trimmed.slice(6,-6),data=JSON.parse(decodeURIComponent(escape(atob(encoded))));
+        const lines=data.code.trim().split("\n");
+        html+='<section class="lesson-code-card"><div class="lesson-code-top"><span>'+escapeHtml(data.lang||"CODE")+'</span><button type="button" class="code-play">▶ Explain this code</button></div><pre><code>'+lines.map((line,i)=>'<span class="code-line" data-code-line="'+i+'"><i>'+(i+1)+'</i>'+escapeHtml(line)+'</span>').join("")+'</code></pre><div class="code-explain" aria-live="polite">Press “Explain this code” to walk through the lines one by one.</div></section>';
+      }catch(_){}
+    }else if(/^#{1,3}\s/.test(trimmed)){
+      const level=(trimmed.match(/^#+/)[0].length),title=trimmed.replace(/^#+\s*/,"");
+      html+='<h4 class="lesson-section-heading">'+escapeHtml(title)+'</h4>';
+    }else if(/^[-*]\s/m.test(trimmed)){
+      html+='<ul class="lesson-bullets">'+trimmed.split("\n").map(line=>line.trim()).filter(Boolean).map(line=>'<li>'+escapeHtml(line.replace(/^[-*]\s/,""))+'</li>').join("")+'</ul>';
+    }else if(/^\d+\.\s/m.test(trimmed)){
+      html+='<ol class="lesson-bullets">'+trimmed.split("\n").map(line=>line.trim()).filter(Boolean).map(line=>'<li>'+escapeHtml(line.replace(/^\d+\.\s/,""))+'</li>').join("")+'</ol>';
+    }else{
+      html+='<p>'+escapeHtml(trimmed).replace(/\n/g,"<br>")+'</p>';
+    }
+  }
+  return '<div class="lesson-rich-content">'+html+'</div>';
+}
+function explainCodeLine(line){
+  const code=line.trim();
+  if(!code)return "A blank line separates parts of the program and makes it easier to read.";
+  if(/^#|^\/\//.test(code))return "This is a comment for humans. The computer does not execute it.";
+  if(/^print\s*\(/.test(code)||/^console\.log\s*\(/.test(code))return "This displays information so the learner can see the result.";
+  if(/^SELECT\b/i.test(code))return "This starts a database query and tells SQL which information to retrieve.";
+  if(/^FROM\b/i.test(code))return "This tells the database which table contains the information.";
+  if(/^WHERE\b/i.test(code))return "This filters the rows so only records matching the condition are returned.";
+  if(/^for\b/.test(code))return "This starts a loop. The indented instructions run once for each item or step.";
+  if(/^while\b/.test(code))return "This repeats the indented instructions while the condition remains true.";
+  if(/^if\b/.test(code)||/^elif\b/.test(code)||/^else\b/.test(code))return "This is a decision. The program chooses which block to run based on a condition.";
+  if(/^def\s|^function\s/.test(code))return "This defines a reusable function. Its body runs when the function is called.";
+  if(/^return\b/.test(code))return "This sends a result back from the function to the code that called it.";
+  if(/^import\b/.test(code))return "This brings in a library so the program can use its ready-made tools.";
+  if(/^class\s/.test(code))return "This defines a class, a blueprint for creating objects with data and behaviour.";
+  if(/^<\w+/.test(code))return "This is an HTML element. It adds a piece of structure or content to the web page.";
+  if(/^[\w$]+\s*=/.test(code)||/^const\s|^let\s|^var\s/.test(code))return "This stores a value in a variable. The name on the left helps us use that value later.";
+  if(/^\}/.test(code)||/^\)/.test(code))return "This closes a code block or expression that was opened earlier.";
+  return "Read this instruction from left to right. It is one step in the program; follow the values from the previous lines to understand its effect.";
+}
+function animateCodeExplanation(button){
+  const card=button.closest(".lesson-code-card"),lines=[...card.querySelectorAll(".code-line")],output=card.querySelector(".code-explain");
+  if(!lines.length)return;
+  if(card._codeTimer){clearInterval(card._codeTimer);card._codeTimer=null;button.textContent="▶ Explain this code";lines.forEach(line=>line.classList.remove("is-active"));output.textContent="Explanation paused. Press play to start again.";return;}
+  let current=0;button.textContent="Ⅱ Pause explanation";
+  const explain=()=>{lines.forEach(line=>line.classList.remove("is-active"));const line=lines[current];line.classList.add("is-active");output.textContent="Step "+(current+1)+" of "+lines.length+": "+explainCodeLine(line.textContent.replace(/^\d+/,"").trim());current++;if(current>=lines.length){clearInterval(card._codeTimer);card._codeTimer=null;button.textContent="↻ Replay explanation";}};
+  explain();card._codeTimer=setInterval(explain,1500);
+}
+
 function renderLearningWorkspace(card,lessons,index){
   const lesson=lessons[index]||null;
   const completed=(window.__learniqCloudEnrollments||[]).find(e=>String(e.course?._id||e.course)===String(card.id))?.completedLessons||[];
@@ -103,12 +187,20 @@ function renderLearningWorkspace(card,lessons,index){
   const directVideo=lesson?.videoUrl&&/\.(mp4|webm|ogg)(\?|#|$)/i.test(lesson.videoUrl);
   const hasLessonMaterial=Boolean(lessonContent||(lesson?.contentType==="video"&&lesson.videoUrl)||(lesson?.resources||[]).some(item=>item.url));
   const contentHtml=lessonContent
-    ? '<div class="lesson-rich-content">'+lessonContent.split(/\n{2,}/).map(p=>'<p>'+escapeHtml(p).replace(/\n/g,"<br>")+'</p>').join("")+'</div>'
+    ? renderBeginnerLesson(lessonContent, card, lesson)
     : hasLessonMaterial ? '<div class="lesson-unavailable"><b>Lesson material is available above.</b><p>Review the video or learning resources, then mark this lesson complete.</p></div>' : '<div class="lesson-unavailable"><b>Lesson material is not published yet.</b><p>This course currently contains a lesson outline for this section, but no teaching content. We will not mark an empty outline as a completed lesson.</p></div>';
   const video=lesson?.contentType==="video"&&lesson.videoUrl?(directVideo?'<div class="lesson-video"><video id="lessonVideo" controls preload="metadata" src="'+escapeHtml(lesson.videoUrl)+'"></video></div>':'<div class="lesson-video"><iframe src="'+escapeHtml(lesson.videoUrl)+'" title="'+escapeHtml(lesson.title)+'" loading="lazy" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>'):"";
   const resources=(lesson?.resources||[]).filter(x=>x.url).map(x=>'<a class="lesson-resource" href="'+escapeHtml(x.url)+'" target="_blank" rel="noopener noreferrer">↗ '+escapeHtml(x.label||"Open resource")+'</a>').join("");
-  $("#courseLearningContent").innerHTML='<div class="eyebrow">LEARNIQ COURSE PLAYER</div><h2 class="learning-title">'+escapeHtml(card.title)+'</h2><p class="learning-description">'+escapeHtml(card.description)+'</p><div class="learning-layout"><aside class="learning-sidebar"><b>COURSE CONTENT</b><small>'+lessons.length+' lessons · '+escapeHtml(card.level)+'</small>'+lessons.map((item,i)=>'<button class="learning-lesson '+(i===index?"active":"")+'" data-lesson-index="'+i+'"><span class="lesson-number">'+String(i+1).padStart(2,"0")+'</span><span>'+escapeHtml(item.title)+'</span><i>'+(completed.some(id=>String(id)===String(item._id))?"✓":"")+'</i></button>').join("")+'</aside><article class="learning-main">'+(lesson?'<div class="lesson-meta">'+escapeHtml(lesson.contentType||"article").toUpperCase()+' · '+Number(lesson.estimatedMinutes||10)+' MIN</div><h3>'+escapeHtml(lesson.title)+'</h3><p class="lesson-intro">'+escapeHtml(lesson.description||"Work through this lesson, then use the key ideas in the practice tasks.")+'</p>'+video+contentHtml+'<section class="lesson-tools"><div class="lesson-tools-heading"><b>My lesson notes</b><button type="button" class="lesson-bookmark '+(savedState.bookmarked?"is-saved":"")+'" id="toggleLessonBookmark">'+(savedState.bookmarked?"♥ Saved lesson":"♡ Bookmark lesson")+'</button></div><textarea id="lessonNotes" maxlength="5000" placeholder="Write your notes for this lesson…">'+escapeHtml(savedState.note||"")+'</textarea><div class="lesson-tools-footer"><small>Your notes and bookmarks sync to your account when signed in.</small><button type="button" class="primary-btn" id="saveLessonNotes">Save notes</button></div></section>'+resources+'<div class="lesson-footer"><span>'+(isDone?"✓ Completed":"Take your time and learn at your pace")+'</span><button class="primary-btn" id="completeLesson" '+(!hasLessonMaterial||isDone?"disabled":"")+'>'+(isDone?"Completed ✓":"Mark lesson complete →")+'</button></div>':'<p>No lessons have been added to this course yet.</p>')+'</article></div>';
+  $("#courseLearningContent").innerHTML='<div class="eyebrow">LEARNIQ COURSE PLAYER</div><h2 class="learning-title">'+escapeHtml(card.title)+'</h2><p class="learning-description">'+escapeHtml(card.description)+'</p><div class="learning-layout"><aside class="learning-sidebar"><b>COURSE CONTENT</b><small>'+lessons.length+' lessons · '+escapeHtml(card.level)+'</small>'+lessons.map((item,i)=>'<button class="learning-lesson '+(i===index?"active":"")+'" data-lesson-index="'+i+'"><span class="lesson-number">'+String(i+1).padStart(2,"0")+'</span><span>'+escapeHtml(item.title)+'</span><i>'+(completed.some(id=>String(id)===String(item._id))?"✓":"")+'</i></button>').join("")+'</aside><article class="learning-main">'+(lesson?'<div class="lesson-meta">'+escapeHtml(lesson.contentType||"article").toUpperCase()+' · '+Number(lesson.estimatedMinutes||10)+' MIN</div><h3>'+escapeHtml(lesson.title)+'</h3><p class="lesson-intro">'+escapeHtml(lesson.description||"Work through this lesson, then use the key ideas in the practice tasks.")+'</p>'+video+contentHtml+'<section class="lesson-tools"><div class="lesson-tools-heading"><b>My lesson notes</b><button type="button" class="lesson-bookmark '+(savedState.bookmarked?"is-saved":"")+'" id="toggleLessonBookmark">'+(savedState.bookmarked?"♥ Saved lesson":"♡ Bookmark lesson")+'</button></div><textarea id="lessonNotes" maxlength="5000" placeholder="Write your notes for this lesson…">'+escapeHtml(savedState.note||"")+'</textarea><div class="lesson-tools-footer"><small>Your notes and bookmarks sync to your account when signed in.</small><button type="button" class="primary-btn" id="saveLessonNotes">Save notes</button></div></section>'+resources+'<div class="lesson-footer"><span>'+(isDone?"✓ Completed":"Take your time and learn at your pace")+'</span><button class="primary-btn" id="completeLesson" '+(!hasLessonMaterial||isDone?"disabled":"")+'>'+(isDone?"Completed ✓":"Mark lesson complete →")+'</button></div><div class="lesson-next-nav" id="lessonNextNav"><span>'+(index===lessons.length-1?"You reached the end of this course.":"Ready for the next step?")+'</span><button class="primary-btn" id="nextLesson" '+(index===lessons.length-1?"disabled":"")+'>'+(index===lessons.length-1?"Course completed":"Next lesson →")+'</button></div>':'<p>No lessons have been added to this course yet.</p>')+'</article></div>';
   $("#courseLearningContent").insertAdjacentHTML("beforeend", '<section class="course-quiz-panel"><div><b>Knowledge check</b><p>Test what you have learned and review explanations after submission.</p></div><button class="primary-btn" id="browseCourseQuizzes">View course quizzes →</button><div id="courseQuizArea" aria-live="polite"></div></section>');
+  const nextNav=$("#lessonNextNav");
+  if(nextNav && "IntersectionObserver" in window){
+    const observer=new IntersectionObserver(entries=>{
+      entries.forEach(entry=>nextNav.classList.toggle("is-visible",entry.isIntersecting));
+    },{root:$("#lessonModal .course-learning-modal"),threshold:0.35});
+    observer.observe(nextNav);
+  }else if(nextNav){nextNav.classList.add("is-visible");}
+
   const videoEl=$("#lessonVideo");
   if(videoEl){
     const startAt=Number(savedState.positionSeconds||0);
@@ -158,6 +250,7 @@ async function submitCourseQuiz(form){
 
 $("#courseLearningContent").addEventListener("click",event=>{
   if(event.target.closest("#browseCourseQuizzes"))browseCourseQuizzes();
+  const codePlay=event.target.closest(".code-play");if(codePlay){animateCodeExplanation(codePlay);return;}
   const start=event.target.closest("[data-start-quiz]");if(start)startCourseQuiz(start.dataset.startQuiz);
   if(event.target.closest("#backToQuizList"))browseCourseQuizzes();
 });
@@ -165,7 +258,8 @@ $("#courseLearningContent").addEventListener("submit",event=>{
   if(event.target.id==="courseQuizForm"){event.preventDefault();submitCourseQuiz(event.target);}
 });
 
-function closeModal(){const card=courses.find(x=>String(x.id)===String(activeCourse));const lessons=activeCourseDocument?.lessons?.length?activeCourseDocument.lessons:(card?.cloudLessons||[]);const lesson=lessons[activeLessonIndex];const video=$("#lessonVideo");if(lesson&&video)saveLessonState(lesson,{positionSeconds:Math.floor(video.currentTime)});else if(lesson)saveLessonState(lesson,{});$("#lessonModal").classList.add("hidden");}
+
+function closeModal(){exitLearningFullscreen();const card=courses.find(x=>String(x.id)===String(activeCourse));const lessons=activeCourseDocument?.lessons?.length?activeCourseDocument.lessons:(card?.cloudLessons||[]);const lesson=lessons[activeLessonIndex];const video=$("#lessonVideo");if(lesson&&video)saveLessonState(lesson,{positionSeconds:Math.floor(video.currentTime)});else if(lesson)saveLessonState(lesson,{});$("#lessonModal").classList.add("hidden");}
 $("#courseGrid").addEventListener("click",async e=>{
  const save=e.target.closest("[data-save]"),details=e.target.closest("[data-details]"),open=e.target.closest("[data-open]");
  if(save){
@@ -187,6 +281,8 @@ $("#courseLearningContent").addEventListener("click", async event=>{
  const lessons=activeCourseDocument?.lessons?.length?activeCourseDocument.lessons:(card?.cloudLessons||[]);
  const lesson=lessons[activeLessonIndex];
  const lessonButton=event.target.closest("[data-lesson-index]");
+ const nextButton=event.target.closest("#nextLesson");
+ if(nextButton && activeLessonIndex<lessons.length-1){if(lesson)await saveLessonState(lesson,{});activeLessonIndex++;renderLearningWorkspace(card,lessons,activeLessonIndex);$("#courseLearningContent .learning-main").scrollTo({top:0,behavior:"smooth"});return;}
  if(lessonButton){
   if(lesson)await saveLessonState(lesson,{});
   activeLessonIndex=Number(lessonButton.dataset.lessonIndex);
