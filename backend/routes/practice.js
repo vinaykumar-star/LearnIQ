@@ -32,7 +32,7 @@ async function executeCase(sourceCode, language, testCase) {
   };
   let response;
   try {
-    response = await fetch(baseUrl + "/submissions?base64_encoded=true&wait=false", {
+    response = await fetch(baseUrl + "/submissions/?base64_encoded=true&wait=false", {
       method: "POST", headers, body: JSON.stringify(payload), signal: AbortSignal.timeout(10000)
     });
   } catch (_) {
@@ -68,7 +68,7 @@ async function executeCase(sourceCode, language, testCase) {
   }
 
   const statusId = result.status.id;
-  if (statusId === 3) return { passed: true, status: "Passed", message: "", time: result.time ? Number(result.time) : null };
+  if (statusId === 3) return { passed: true, status: "Passed", message: "", output: decode(result.stdout).slice(0, 1600), time: result.time ? Number(result.time) : null };
   const details = decode(result.compile_output) || decode(result.stderr) || decode(result.message);
   const safeDetails = details.slice(0, 1600);
   const labels = { 4: "Wrong answer", 5: "Time limit", 6: "Compilation error", 7: "Runtime error", 8: "Runtime error", 9: "Runtime error", 10: "Runtime error", 11: "Runtime error", 12: "Runtime error" };
@@ -76,6 +76,7 @@ async function executeCase(sourceCode, language, testCase) {
     passed: false,
     status: labels[statusId] || result.status.description || "Failed",
     message: safeDetails || result.status.description || "Your output did not match the expected result.",
+    output: decode(result.stdout).slice(0, 1600),
     time: result.time ? Number(result.time) : null
   };
 }
@@ -107,7 +108,7 @@ router.post("/:slug/run", judgeLimit, async (req, res, next) => {
     const started = Date.now();
     for (let index = 0; index < testCases.length; index++) {
       const result = await executeCase(code, language, testCases[index]);
-      results.push({ caseNumber: index + 1, passed: result.passed, status: result.status, message: result.message, time: result.time });
+      results.push({ caseNumber: index + 1, passed: result.passed, status: result.status, message: result.message, output: mode === "sample" ? result.output : "", time: result.time });
       if (mode === "sample" && !result.passed) break;
     }
     const passedTests = results.filter(result => result.passed).length;
