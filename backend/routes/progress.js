@@ -27,6 +27,42 @@ router.post("/enroll/:courseId", async (req, res, next) => {
     res.status(200).json({ enrollment });
   } catch (err) { next(err); }
 });
+
+router.get("/lesson-state/:courseId", async (req, res, next) => {
+  try {
+    const mongoose = require("mongoose");
+    if (!mongoose.isValidObjectId(req.params.courseId)) return res.status(400).json({ message: "Invalid course ID." });
+    const enrollment = await Enrollment.findOne({ user: req.user._id, course: req.params.courseId }).select("lastLesson lessonStates lastAccessedAt").lean();
+    if (!enrollment) return res.status(404).json({ message: "Course enrolment not found." });
+    res.json({ lastLesson: enrollment.lastLesson || null, lessonStates: enrollment.lessonStates || [] });
+  } catch (err) { next(err); }
+});
+router.put("/lesson-state", async (req, res, next) => {
+  try {
+    const mongoose = require("mongoose");
+    const { courseId, lessonId, note, bookmarked, positionSeconds } = req.body;
+    if (!mongoose.isValidObjectId(courseId) || !mongoose.isValidObjectId(lessonId)) return res.status(400).json({ message: "Valid courseId and lessonId are required." });
+    if (note !== undefined && (typeof note !== "string" || note.length > 5000)) return res.status(400).json({ message: "Lesson notes must be 5,000 characters or fewer." });
+    if (bookmarked !== undefined && typeof bookmarked !== "boolean") return res.status(400).json({ message: "bookmarked must be true or false." });
+    if (positionSeconds !== undefined && (!Number.isFinite(positionSeconds) || positionSeconds < 0 || positionSeconds > 86400)) return res.status(400).json({ message: "Invalid playback position." });
+    const course = await Course.findOne({ _id: courseId, published: true }).select("lessons");
+    if (!course) return res.status(404).json({ message: "Course not found." });
+    if (!course.lessons.some(item => String(item._id) === String(lessonId))) return res.status(400).json({ message: "That lesson does not belong to this course." });
+    const enrollment = await Enrollment.findOne({ user: req.user._id, course: courseId });
+    if (!enrollment) return res.status(403).json({ message: "Enrol in this course to save learning progress." });
+    let state = enrollment.lessonStates.find(item => String(item.lesson) === String(lessonId));
+    if (!state) { enrollment.lessonStates.push({ lesson: lessonId }); state = enrollment.lessonStates[enrollment.lessonStates.length - 1]; }
+    if (note !== undefined) state.note = note;
+    if (bookmarked !== undefined) state.bookmarked = bookmarked;
+    if (positionSeconds !== undefined) state.positionSeconds = positionSeconds;
+    state.updatedAt = new Date();
+    enrollment.lastLesson = lessonId;
+    enrollment.lastAccessedAt = new Date();
+    await enrollment.save();
+    res.json({ lastLesson: enrollment.lastLesson, lessonState: state });
+  } catch (err) { next(err); }
+});
+
 router.post("/complete", async (req, res, next) => {
   try {
     const { courseId, lessonId } = req.body;
