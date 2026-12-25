@@ -348,7 +348,8 @@ let account = null;
 let cloudEnrollments = [];
 let selectedCloudCourse = null;
 
-const getToken = () => sessionStorage.getItem("learniq-token");
+const getToken = () => window.__learniqAuthenticated ? "cookie-session" : null;
+async function ensureCsrf(){let t=document.cookie.split("; ").find(x=>x.startsWith("learniq_csrf="))?.split("=").slice(1).join("=");if(!t){await fetch(API+"/auth/csrf",{credentials:"same-origin"});t=document.cookie.split("; ").find(x=>x.startsWith("learniq_csrf="))?.split("=").slice(1).join("=");}return decodeURIComponent(t||"");}
 let displayedRewardPoints=0;
 function rewardRank(p){return p>=2000?"Grandmaster":p>=1000?"Master":p>=500?"Expert":p>=200?"Achiever":p>=50?"Rising Star":"Beginner";}
 function paintRewards(p,animate=false){
@@ -363,8 +364,8 @@ async function syncRewards(animate=false){if(!getToken())return;try{const {user}
 
 async function api(path, options = {}) {
   const headers = { "Content-Type": "application/json", ...(options.headers || {}) };
-  if (getToken()) headers.Authorization = "Bearer " + getToken();
-  const response = await fetch(API + path, { ...options, headers });
+  const method=String(options.method||"GET").toUpperCase();if(!["GET","HEAD","OPTIONS"].includes(method))headers["X-CSRF-Token"]=await ensureCsrf();
+  const response = await fetch(API+path,{...options,headers,credentials:"same-origin"});
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(data.message || "Request failed.");
   return data;
@@ -501,7 +502,8 @@ async function submitAuth(event) {
   $("#authSubmit").disabled = true;
   try {
     const result = await api("/auth/" + authMode, { method: "POST", body: JSON.stringify(payload) });
-    sessionStorage.setItem("learniq-token", result.token);
+    window.__learniqAuthenticated = true;
+    window.dispatchEvent(new CustomEvent("learniq:auth-changed"));
     account = result.user;
     $("#authLayer").classList.add("hidden");
     await refreshCloudData();
@@ -509,8 +511,9 @@ async function submitAuth(event) {
   } catch (error) { $("#authError").textContent = error.message; }
   finally { $("#authSubmit").disabled = false; }
 }
-function signOut() {
-  sessionStorage.removeItem("learniq-token"); account = null; cloudEnrollments = []; window.__learniqCloudEnrollments = []; window.__learniqWishlist = [];
+async function signOut() {
+  try{const csrf=await ensureCsrf();await fetch(API+"/auth/logout",{method:"POST",headers:{"X-CSRF-Token":csrf},credentials:"same-origin"});}catch(_){}
+  window.__learniqAuthenticated=false;window.dispatchEvent(new CustomEvent("learniq:auth-changed"));account = null; cloudEnrollments = []; window.__learniqCloudEnrollments = []; window.__learniqWishlist = [];
   paintAccountAvatars();$("#sidebarAccountName").textContent="Guest learner";$("#sidebarAccountRole").textContent="Learning account";paintRewards(0);
   const adminNav = document.querySelector('[data-view="admin"]'); if (adminNav) adminNav.remove();
   const instructorNav=document.querySelector('[data-view="instructor"]');if(instructorNav)instructorNav.remove();
@@ -539,7 +542,7 @@ async function refreshCloudData() {
       admin.innerHTML = "<span>⚙</span> Admin dashboard"; nav.appendChild(admin);
     }
   } catch (error) {
-    sessionStorage.removeItem("learniq-token"); account = null;
+    window.__learniqAuthenticated=false; account = null;
     paintAccountAvatars();$("#sidebarAccountName").textContent="Guest learner";$("#sidebarAccountRole").textContent="Learning account";
     const studioNav=document.querySelector('[data-view="instructor"]');if(studioNav)studioNav.remove();const adminNav=document.querySelector('[data-view="admin"]');if(adminNav)adminNav.remove();
     toast("Session expired. Please sign in again.");
@@ -699,10 +702,10 @@ $("#courseGrid").addEventListener("click", event => {
 const originalOpenCourse = openCourse;
 openCourse = function(id) { selectedCloudCourse = id; originalOpenCourse(id); };
 const originalSignOutButton = $("#accountButton");
-addEventListener("storage", event => { if (event.key === "learniq-token") location.reload(); });
+addEventListener("storage", event => { if (event.key === "learniq-auth-changed") location.reload(); });
 (async () => {
   await loadMarketplace();
-  if (getToken()) { await refreshCloudData(); await loadWishlist(); render(); }
+  try{await api("/auth/me");window.__learniqAuthenticated=true;await refreshCloudData();await loadWishlist();render();}catch(_){window.__learniqAuthenticated=false;}
 })();
 
 // Homepage discovery controls: route visitors into the real catalogue and account flow.

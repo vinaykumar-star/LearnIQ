@@ -21,6 +21,7 @@ app.use(compression());
 app.use(cors({ origin: process.env.CLIENT_URL ? process.env.CLIENT_URL.split(",") : false, credentials: true }));
 app.use(express.json({ limit: "20kb" }));
 app.use(express.urlencoded({ extended: false, limit: "20kb" }));
+app.use(require("./backend/middleware/csrf").requireCsrf);
 app.use("/api/auth", rateLimit({ windowMs: 15 * 60 * 1000, limit: 30, standardHeaders: "draft-7", legacyHeaders: false }));
 app.use("/api/auth", require("./backend/routes/auth"));
 app.use("/api/courses", require("./backend/routes/courses"));

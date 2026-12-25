@@ -73,11 +73,11 @@ LearnIQ is built as a portfolio project using a vanilla JavaScript frontend, a N
 | Frontend | HTML5, CSS3, Vanilla JavaScript |
 | Backend | Node.js, Express.js |
 | Database | MongoDB, Mongoose |
-| Authentication | JSON Web Tokens (JWT), bcryptjs |
+| Authentication | JWT in Secure, HttpOnly cookies; bcryptjs |
 | Real-time features | Socket.IO |
 | Code execution | Judge0 |
 | 3D learning experience | Three.js |
-| Security middleware | Helmet, CORS, express-rate-limit |
+| Security middleware | Helmet, CORS, express-rate-limit, CSRF double-submit token |
 | Deployment | Render |
 | Version control | Git, GitHub |
 
@@ -105,6 +105,14 @@ HTML + CSS + Vanilla JavaScript
 ```
 
 The browser communicates with the Express application through API routes. MongoDB stores application data such as users, courses, enrolments, progress, quizzes, reviews, wishlists, and coding attempts. Socket.IO supports real-time Code Arena sessions, while Judge0 handles code execution outside the Express process.
+
+## Authentication and security
+
+- Passwords are hashed with bcryptjs; the server issues signed JWTs in Secure, HttpOnly, SameSite=Lax session cookies.
+- The browser does not store session JWTs in local or session storage. Protected API requests authenticate through the session cookie.
+- State-changing requests include an `X-CSRF-Token` header matched against a separate CSRF cookie.
+- Code Arena authenticates Socket.IO connections using the session cookie.
+- Existing Bearer-token requests remain temporarily supported by the API for a backwards-compatible transition; new frontend sessions use cookies.
 
 ## Run locally
 

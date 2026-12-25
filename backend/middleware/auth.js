@@ -1,16 +1,4 @@
-const jwt = require("jsonwebtoken");
-const User = require("../models/User");
-exports.protect = async (req, res, next) => {
-  try {
-    const header = req.headers.authorization || "";
-    const token = header.startsWith("Bearer ") ? header.slice(7) : null;
-    if (!token) return res.status(401).json({ message: "Please sign in to continue." });
-    if (!process.env.JWT_SECRET) throw new Error("JWT_SECRET is not configured.");
-    const payload = jwt.verify(token, process.env.JWT_SECRET);
-    const user = await User.findById(payload.id);
-    if (!user) return res.status(401).json({ message: "Account no longer exists." });
-    req.user = user;
-    next();
-  } catch (err) { return res.status(401).json({ message: "Your session is invalid or expired. Please sign in again." }); }
-};
-exports.adminOnly = (req, res, next) => req.user?.role === "admin" ? next() : res.status(403).json({ message: "Administrator access required." });
+const jwt=require("jsonwebtoken");const User=require("../models/User");const {SESSION_COOKIE}=require("../utils/cookies");
+function cookie(h){const x=String(h||"").split(";").map(v=>v.trim()).find(v=>v.startsWith(SESSION_COOKIE+"="));return x?decodeURIComponent(x.slice(SESSION_COOKIE.length+1)):null}
+exports.protect=async(req,res,next)=>{try{const h=req.headers.authorization||"";const token=cookie(req.headers.cookie)||(h.startsWith("Bearer ")?h.slice(7):null);if(!token)return res.status(401).json({message:"Please sign in to continue."});if(!process.env.JWT_SECRET)throw new Error("JWT_SECRET is not configured.");const payload=jwt.verify(token,process.env.JWT_SECRET);const user=await User.findById(payload.id);if(!user)return res.status(401).json({message:"Account no longer exists."});req.user=user;next()}catch(err){return res.status(401).json({message:"Your session is invalid or expired. Please sign in again."})}};
+exports.adminOnly=(req,res,next)=>req.user?.role==="admin"?next():res.status(403).json({message:"Administrator access required."});
