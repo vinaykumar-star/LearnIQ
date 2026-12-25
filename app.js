@@ -298,7 +298,7 @@ $("#courseLearningContent").addEventListener("click", async event=>{
  }
  if(event.target.closest("#completeLesson")){
   if(!(lesson?.content?.trim()||(lesson?.contentType==="video"&&lesson.videoUrl)||(lesson?.resources||[]).some(item=>item.url)))return;
-  if(getToken()&&lesson._id){try{await api("/progress/complete",{method:"POST",body:JSON.stringify({courseId:activeCourse,lessonId:lesson._id})});await refreshCloudData();}catch(error){toast(error.message);return;}}
+  if(getToken()&&lesson._id){try{const reward=await api("/progress/complete",{method:"POST",body:JSON.stringify({courseId:activeCourse,lessonId:lesson._id})});await refreshCloudData();if(reward.pointsAwarded)toast("+"+reward.pointsAwarded+" XP earned!");await syncRewards(true);}catch(error){toast(error.message);return;}}
   else{const key=activeCourse+"-"+activeLessonIndex;if(!state.completed.includes(key))state.completed.push(key);persist();}
   toast("Lesson completed — great work!");renderLearningWorkspace(card,lessons,activeLessonIndex);
  }
@@ -345,7 +345,13 @@ const API = "/api";
 let account = null;
 let cloudEnrollments = [];
 let selectedCloudCourse = null;
+
 const getToken = () => sessionStorage.getItem("learniq-token");
+let displayedRewardPoints=0;
+function rewardRank(p){return p>=2000?"Grandmaster":p>=1000?"Master":p>=500?"Expert":p>=200?"Achiever":p>=50?"Rising Star":"Beginner";}
+function paintRewards(p,animate=false){p=Math.max(0,Number(p)||0);const bar=$("#rewardProgress"),label=$("#rewardPoints"),rank=$("#rewardRank"),strip=$("#rewardStrip");if(!bar||!label||!rank||!strip)return;const old=displayedRewardPoints;displayedRewardPoints=p;bar.style.width=(p%500/5)+"%";label.textContent=p.toLocaleString()+" XP";rank.textContent=rewardRank(p);if(animate&&p>old){const spark=document.createElement("span");spark.className="reward-fly-spark";spark.textContent="✦";strip.appendChild(spark);setTimeout(()=>spark.remove(),1300);strip.classList.add("reward-pulse");setTimeout(()=>strip.classList.remove("reward-pulse"),900);}}
+async function syncRewards(animate=false){if(!getToken())return;try{const {user}=await api("/auth/me");account={...account,...user};paintRewards(user.rewardPoints,animate);const name=$("#sidebarAccountName");if(name)name.textContent=user.name;const role=$("#sidebarAccountRole");if(role)role.textContent=rewardRank(user.rewardPoints)+" · "+(user.rewardPoints||0)+" XP";const label=$("#profileButton .profile-trigger-label");if(label)label.textContent=user.name+" · "+rewardRank(user.rewardPoints);}catch(_){}}
+
 async function api(path, options = {}) {
   const headers = { "Content-Type": "application/json", ...(options.headers || {}) };
   if (getToken()) headers.Authorization = "Bearer " + getToken();
@@ -577,7 +583,7 @@ async function renderStudentDashboard(){
   }
   summary.innerHTML='<div class="dashboard-loading">Loading your learning activity…</div>';
   try{
-    const {dashboard}=await api("/progress/dashboard");
+    const {dashboard}=await api("/progress/dashboard");paintRewards(dashboard.rewardPoints||0);
     const enrolled=dashboard.enrollments||[], attempts=dashboard.recentAttempts||[];
     const completed=enrolled.reduce((n,e)=>n+(e.completedLessons?.length||0),0);
     const finished=enrolled.filter(e=>e.course&&e.course.lessons?.length>0&&e.completedLessons.length>=e.course.lessons.length).length;

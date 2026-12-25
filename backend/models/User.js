@@ -4,6 +4,7 @@ const userSchema = new mongoose.Schema({
   name: { type: String, required: true, trim: true, minlength: 2, maxlength: 60 },
   email: { type: String, required: true, unique: true, lowercase: true, trim: true, index: true },
   password: { type: String, required: true, minlength: 8, select: false },
+  rewardPoints: { type: Number, min: 0, default: 0 },
   role: { type: String, enum: ["student", "instructor", "admin"], default: "student" },
   headline: { type: String, trim: true, maxlength: 120, default: "" },
   bio: { type: String, trim: true, maxlength: 800, default: "" },

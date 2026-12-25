@@ -2,15 +2,17 @@ const router = require("express").Router();
 const Enrollment = require("../models/Enrollment");
 const Course = require("../models/Course");
 const QuizAttempt = require("../models/QuizAttempt");
+const User = require("../models/User");
 const { protect } = require("../middleware/auth");
 router.use(protect);
+function rankFor(points){return points>=2000?"Grandmaster":points>=1000?"Master":points>=500?"Expert":points>=200?"Achiever":points>=50?"Rising Star":"Beginner";}
 router.get("/dashboard", async (req, res, next) => {
   try {
     const [enrollments, recentAttempts] = await Promise.all([
       Enrollment.find({ user: req.user._id }).populate({ path: "course", select: "title description category level icon lessons" }).sort({ lastAccessedAt: -1 }).lean(),
       QuizAttempt.find({ user: req.user._id }).populate({ path: "quiz", select: "title" }).populate({ path: "course", select: "title" }).sort({ submittedAt: -1 }).limit(10).select("score correctCount totalQuestions passed submittedAt quiz course").lean()
     ]);
-    res.json({ dashboard: { enrollments, recentAttempts } });
+    res.json({ dashboard: { enrollments, recentAttempts, rewardPoints: req.user.rewardPoints || 0, rank: rankFor(req.user.rewardPoints || 0) } });
   } catch (err) { next(err); }
 });
 router.get("/me", async (req, res, next) => {
@@ -73,8 +75,19 @@ router.post("/complete", async (req, res, next) => {
     if (!lessonExists) return res.status(400).json({ message: "That lesson does not belong to this course." });
     const existingEnrollment = await Enrollment.findOne({ user: req.user._id, course: courseId });
     if (!existingEnrollment) return res.status(403).json({ message: "Enrol in this course before completing lessons." });
+    const before = await Enrollment.findOne({ user: req.user._id, course: courseId }).select("completedLessons courseRewarded");
+    if (!before) return res.status(403).json({ message: "Enrol in this course before completing lessons." });
+    const alreadyCompleted = before.completedLessons.some(id => String(id) === String(lessonId));
     const enrollment = await Enrollment.findOneAndUpdate({ user: req.user._id, course: courseId }, { $addToSet: { completedLessons: lessonId }, $set: { lastAccessedAt: new Date() } }, { new: true });
-    res.json({ enrollment });
+    let pointsAwarded = 0;
+    if (!alreadyCompleted) { await User.findByIdAndUpdate(req.user._id, { $inc: { rewardPoints: 30 } }); pointsAwarded += 30; }
+    const allDone = course.lessons.length > 0 && course.lessons.every(lesson => enrollment.completedLessons.some(id => String(id) === String(lesson._id)));
+    if (allDone && !enrollment.courseRewarded) {
+      const claimed = await Enrollment.findOneAndUpdate({ _id: enrollment._id, courseRewarded: { $ne: true } }, { $set: { courseRewarded: true } }, { new: true });
+      if (claimed) { await User.findByIdAndUpdate(req.user._id, { $inc: { rewardPoints: 100 } }); pointsAwarded += 100; }
+    }
+    const updatedUser = await User.findById(req.user._id).select("rewardPoints").lean();
+    res.json({ enrollment, pointsAwarded, rewardPoints: updatedUser.rewardPoints, rank: rankFor(updatedUser.rewardPoints) });
   } catch (err) { next(err); }
 });
 module.exports = router;
