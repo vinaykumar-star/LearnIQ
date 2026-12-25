@@ -1,80 +1,29 @@
 (() => {
-  const launcher = document.getElementById("askiqLauncher");
-  const panel = document.getElementById("askiqPanel");
-  const close = document.getElementById("askiqClose");
-  const clear = document.getElementById("askiqClear");
-  const form = document.getElementById("askiqForm");
-  const input = document.getElementById("askiqInput");
-  const messages = document.getElementById("askiqMessages");
-  const welcome = document.getElementById("askiqWelcome");
-  const send = document.getElementById("askiqSend");
-  if (!launcher || !panel || !form) return;
-  let history = [];
-  let busy = false;
-  const addMessage = (role, text) => {
-    const node = document.createElement("div");
-    node.className = "askiq-message " + role;
-    node.textContent = text;
-    messages.appendChild(node);
-    messages.scrollTop = messages.scrollHeight;
-    welcome.classList.add("hidden");
-    return node;
-  };
-  const pageContext = () => {
-    const practice = window.__askiqCodingContext?.();
-    const lesson = document.querySelector("#courseLearningContent .learning-title");
-    const course = document.querySelector("#courseDetailsContent h2");
-    const crumb = document.getElementById("crumb")?.textContent || "Overview";
-    return {
-      currentPage: practice && !document.getElementById("codingPracticeView")?.classList.contains("hidden") ? "Coding practice" : crumb,
-      coding: practice && !document.getElementById("codingPracticeView")?.classList.contains("hidden") ? practice : null,
-      currentLesson: lesson?.textContent || null,
-      currentCourse: course?.textContent || null
-    };
-  };
-  const open = () => { panel.classList.remove("hidden"); input.focus(); };
-  launcher.addEventListener("click", () => panel.classList.contains("hidden") ? open() : panel.classList.add("hidden"));
-  close.addEventListener("click", () => panel.classList.add("hidden"));
-  clear.addEventListener("click", () => { history = []; messages.replaceChildren(); welcome.classList.remove("hidden"); });
-  document.querySelectorAll("[data-askiq-prompt]").forEach(button => button.addEventListener("click", () => { input.value = button.dataset.askiqPrompt; sendMessage(); }));
-  input.addEventListener("input", () => { input.style.height = "auto"; input.style.height = Math.min(input.scrollHeight, 95) + "px"; });
-  input.addEventListener("keydown", event => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); sendMessage(); } });
-  form.addEventListener("submit", event => { event.preventDefault(); sendMessage(); });
-  async function getCsrfToken() {
-    let token = document.cookie.split("; ").find(item => item.startsWith("learniq_csrf="))?.split("=").slice(1).join("=");
-    if (!token) {
-      await fetch("/api/auth/csrf", { credentials: "same-origin" });
-      token = document.cookie.split("; ").find(item => item.startsWith("learniq_csrf="))?.split("=").slice(1).join("=");
-    }
-    return decodeURIComponent(token || "");
+  const launcher=document.getElementById("askiqLauncher"),panel=document.getElementById("askiqPanel"),close=document.getElementById("askiqClose"),clear=document.getElementById("askiqClear"),form=document.getElementById("askiqForm"),input=document.getElementById("askiqInput"),messages=document.getElementById("askiqMessages"),welcome=document.getElementById("askiqWelcome"),send=document.getElementById("askiqSend");
+  if(!launcher||!panel||!form)return;
+  let history=[],busy=false,lastQuestion="",lastAnswer=null,streamTimer=null;
+  const pageContext=()=>{const practice=window.__askiqCodingContext?.(),lesson=document.querySelector("#courseLearningContent .learning-title"),course=document.querySelector("#courseDetailsContent h2"),crumb=document.getElementById("crumb")?.textContent||"Overview";return{currentPage:practice&&!document.getElementById("codingPracticeView")?.classList.contains("hidden")?"Coding practice":crumb,coding:practice&&!document.getElementById("codingPracticeView")?.classList.contains("hidden")?practice:null,currentLesson:lesson?.textContent||null,currentCourse:course?.textContent||null};};
+  const open=()=>{panel.classList.remove("hidden");input.focus();};
+  launcher.addEventListener("click",()=>panel.classList.contains("hidden")?open():panel.classList.add("hidden"));close.addEventListener("click",()=>panel.classList.add("hidden"));
+  clear.addEventListener("click",()=>{if(streamTimer)clearInterval(streamTimer);history=[];lastAnswer=null;messages.replaceChildren();welcome.classList.remove("hidden");});
+  document.querySelectorAll("[data-askiq-prompt]").forEach(button=>button.addEventListener("click",()=>{input.value=button.dataset.askiqPrompt;sendMessage();}));
+  input.addEventListener("input",()=>{input.style.height="auto";input.style.height=Math.min(input.scrollHeight,95)+"px";});
+  input.addEventListener("keydown",event=>{if(event.key==="Enter"&&!event.shiftKey){event.preventDefault();sendMessage();}});
+  form.addEventListener("submit",event=>{event.preventDefault();sendMessage();});
+  async function csrf(){let token=document.cookie.split("; ").find(x=>x.startsWith("learniq_csrf="))?.split("=").slice(1).join("=");if(!token){await fetch("/api/auth/csrf",{credentials:"same-origin"});token=document.cookie.split("; ").find(x=>x.startsWith("learniq_csrf="))?.split("=").slice(1).join("=");}return decodeURIComponent(token||"");}
+  function el(tag,cls,txt){const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n;}
+  function scroll(){messages.scrollTop=messages.scrollHeight;}
+  function addUser(text){const n=el("div","askiq-user-message",text);messages.append(n);welcome.classList.add("hidden");scroll();}
+  function renderInline(parent,text,sources){
+    const re=/\*\*(.+?)\*\*|\[(\d+(?:\s*,\s*\d+)*)\]/g;let at=0,m;
+    while((m=re.exec(text))){parent.append(document.createTextNode(text.slice(at,m.index)));if(m[1]){const strong=el("strong",null,m[1]);parent.append(strong);}else{m[2].split(",").forEach(num=>{const index=Number(num.trim())-1,source=sources[index];if(source){const chip=el("button","askiq-cite-chip",String(index+1));chip.type="button";chip.title="Preview "+source.title;chip.addEventListener("click",()=>showSourcePreview(source,chip));parent.append(chip);}else parent.append(document.createTextNode("["+m[2]+"]"));});}at=re.lastIndex;}
+    parent.append(document.createTextNode(text.slice(at)));
   }
-  async function sendMessage() {
-    const message = input.value.trim();
-    if (!message || busy) return;
-    busy = true; send.disabled = true;
-    addMessage("user", message);
-    input.value = ""; input.style.height = "auto";
-    const typing = document.createElement("div");
-    typing.className = "askiq-typing"; typing.textContent = "AskIQ is thinking…";
-    messages.appendChild(typing); messages.scrollTop = messages.scrollHeight;
-    try {
-      const csrfToken = await getCsrfToken();
-      if (!csrfToken) throw new Error("Unable to initialize security token. Refresh the page and try again.");
-      const response = await fetch("/api/askiq/chat", {
-        method: "POST",
-        credentials: "same-origin",
-        headers: { "Content-Type": "application/json", "X-CSRF-Token": csrfToken },
-        body: JSON.stringify({ message, history: history.slice(-8), context: pageContext() })
-      });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.message || "AskIQ could not respond.");
-      typing.remove();
-      addMessage("assistant", data.answer);
-      history.push({ role: "user", text: message }, { role: "assistant", text: data.answer });
-      history = history.slice(-10);
-    } catch (error) {
-      typing.remove();
-      addMessage("assistant", error.message || "Something went wrong. Please try again.");
-    } finally { busy = false; send.disabled = false; input.focus(); }
-  }
+  function showSourcePreview(source,anchor){document.querySelectorAll(".askiq-source-preview").forEach(x=>x.remove());const pop=el("div","askiq-source-preview");pop.append(el("b",null,source.title||source.name),el("p",null,source.snippet||"LearnIQ platform reference."));if(source.href){const a=el("a",null,"Open source");a.href=source.href;a.target="_blank";a.rel="noopener noreferrer";pop.append(a);}anchor.insertAdjacentElement("afterend",pop);}
+  function renderAnswer(container,answer,sources){container.replaceChildren();const lines=String(answer||"").split(/\n+/);let list=null;lines.forEach(line=>{const trimmed=line.trim();if(!trimmed){list=null;return;}if(trimmed.startsWith("- ")){if(!list){list=el("ul","askiq-answer-list");container.append(list);}const li=el("li");renderInline(li,trimmed.slice(2),sources);list.append(li);}else{list=null;const p=el("p","askiq-answer-paragraph");renderInline(p,trimmed,sources);container.append(p);}});}
+  function sourceCard(source,index){const card=el("button","askiq-source-card");card.type="button";card.append(el("span","askiq-source-number",String(index+1)),el("span","askiq-source-copy",source.name||"LearnIQ"),el("strong",null,source.title||"Platform reference"),el("small",null,source.snippet||"Open to preview this reference"));card.addEventListener("click",()=>showSourcePreview(source,card));return card;}
+  function answerCard(question,data){const wrap=el("article","askiq-answer-card"),head=el("div","askiq-answer-top");head.append(el("span","askiq-answer-label","✦ AskIQ answer"),el("span","askiq-answer-status",""));wrap.append(head);if(data.sources?.length){const grid=el("div","askiq-source-grid");data.sources.forEach((s,i)=>grid.append(sourceCard(s,i)));wrap.append(grid);}const body=el("div","askiq-answer-body");wrap.append(body);const actions=el("div","askiq-answer-actions");const copy=el("button",null,"Copy"),regen=el("button",null,"↻ Regenerate"),up=el("button",null,"♧ Helpful"),down=el("button",null,"Not helpful");[copy,regen,up,down].forEach(b=>{b.type="button";actions.append(b);});wrap.append(actions);copy.addEventListener("click",async()=>{const plain=String(data.answer||"").replace(/\[(\d+(?:\s*,\s*\d+)*)\]/g,"");const refs=(data.sources||[]).map((s,i)=>(i+1)+". "+s.title+" — "+(s.href||s.name)).join("\n");await navigator.clipboard.writeText(plain+(refs?"\n\nSources\n"+refs:""));copy.textContent="Copied ✓";setTimeout(()=>copy.textContent="Copy",1400);});regen.addEventListener("click",()=>requestAnswer(question,true));up.addEventListener("click",()=>feedback("up",null,up,down));down.addEventListener("click",()=>{const reasons=el("div","askiq-feedback-reasons");["Not accurate","Too long","Not relevant","Other"].forEach(reason=>{const b=el("button",null,reason);b.type="button";b.addEventListener("click",()=>{feedback("down",reason,up,down);reasons.remove();});reasons.append(b);});actions.insertAdjacentElement("afterend",reasons);});const follow=el("div","askiq-followups");if(data.followUps?.length){follow.append(el("span","askiq-followup-label","Related questions"));data.followUps.forEach(q=>{const b=el("button",null,q);b.type="button";b.addEventListener("click",()=>{input.value=q;sendMessage();});follow.append(b);});wrap.append(follow);}messages.append(wrap);welcome.classList.add("hidden");let words=String(data.answer||"").split(/\s+/),index=0,visible="";head.querySelector(".askiq-answer-status").textContent="Writing";if(streamTimer)clearInterval(streamTimer);streamTimer=setInterval(()=>{visible+=(index?" ":"")+words[index];index++;renderAnswer(body,visible,data.sources||[]);scroll();if(index>=words.length){clearInterval(streamTimer);streamTimer=null;head.querySelector(".askiq-answer-status").textContent="Answered";}},24);scroll();return wrap;}
+  function feedback(value,reason,up,down){up.disabled=true;down.disabled=true;const note=el("span","askiq-feedback-note",value==="up"?"Thanks for the positive feedback.":"Thanks — your feedback helps improve AskIQ.");down.insertAdjacentElement("afterend",note);panel.dispatchEvent(new CustomEvent("askiq:feedback",{detail:{value,reason,question:lastQuestion}}));}
+  async function requestAnswer(question,regenerate=false){if(busy)return;busy=true;send.disabled=true;lastQuestion=question;const loading=el("div","askiq-thinking","✦ AskIQ is thinking…");messages.append(loading);scroll();try{const token=await csrf();if(!token)throw new Error("Unable to initialize security token. Refresh the page and try again.");const response=await fetch("/api/askiq/chat",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","X-CSRF-Token":token},body:JSON.stringify({message:question,history:history.slice(-8),context:pageContext()})});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.message||"AskIQ could not respond.");loading.remove();lastAnswer=data;answerCard(question,data);history.push({role:"user",text:question},{role:"assistant",text:data.answer});history=history.slice(-10);}catch(error){loading.remove();messages.append(el("div","askiq-error",error.message||"Something went wrong. Please try again."));}finally{busy=false;send.disabled=false;input.focus();}}
+  async function sendMessage(){const question=input.value.trim();if(!question||busy)return;addUser(question);input.value="";input.style.height="auto";await requestAnswer(question);}
 })();
