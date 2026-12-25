@@ -26,7 +26,7 @@ router.post("/login", async (req, res, next) => {
   } catch (err) { next(err); }
 });
 router.get("/me", protect, (req, res) => {
-  const fields = "name email role headline bio expertise avatarUrl phone location educationLevel institution degree fieldOfStudy graduationYear experienceLevel learningGoals";
+  const fields = "name email role headline bio expertise avatarUrl phone location educationLevel institution degree fieldOfStudy graduationYear experienceLevel learningGoals rewardPoints";
   res.json({ user: { id: req.user._id, ...Object.fromEntries(fields.split(" ").map(key => [key, req.user[key]])) } });
 });
 router.patch("/profile", protect, async (req, res, next) => {
